@@ -19,7 +19,7 @@ unzip -tq "$temp/extension.zip"
 zip -Xq "$temp/sources.zip" .gitignore LICENSE README.md CONTRIBUTING.md MESURES.md pack.sh \
     docs/*.md docs/ghosttype.png .github/workflows/*.yml .github/ISSUE_TEMPLATE/*.md .github/PULL_REQUEST_TEMPLATE.md \
     extension/*.{js,json,txt} extension/schemas/*.xml \
-    tools/*.py tests/*.{js,sh,py} tests/pipe/*.js
+    tools/*.{py,js} tests/*.{js,sh,py} tests/pipe/*.js
 unzip -tq "$temp/sources.zip"
 mv "$temp/sources.zip" "$PWD/GhostType-sources.zip"
 mv "$temp/extension.zip" "$out"
