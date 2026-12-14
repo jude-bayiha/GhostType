@@ -28,13 +28,15 @@ La suite apparaît en gris près du curseur. Une correction est précédée de �
 
 Les raccourcis agissent seulement sur une proposition visible et encore valable. Une correction peut rester disponible après une espace. GhostType vérifie de nouveau la fenêtre, le champ, la position et le texte avant de remplacer les caractères concernés.
 
-Le **délai adaptatif** est actif par défaut. GhostType vise 15 ms pour une suggestion jugée très probable ou une suite déjà visible qui se confirme, 30 ms pour les autres propositions ordinaires et 60 ms en cas d’ambiguïté. Ces délais commencent à la réception du texte mis à jour et incluent le calcul. Le temps de transmission du champ, la charge du système et le rendu à l’écran peuvent allonger l’attente perçue.
+Le **délai adaptatif** est actif par défaut. GhostType vise 15 ms pour une suggestion jugée très probable, 30 ms pour les autres propositions ordinaires et 60 ms en cas d’ambiguïté. Ces délais commencent à la réception du texte mis à jour et incluent le calcul. Le temps de transmission du champ, la charge du système et le rendu à l’écran peuvent allonger l’attente perçue.
+
+Quand une proposition est visible, GhostType prépare la réponse pour la première lettre de cette proposition. Si tu tapes cette lettre, il vérifie que le texte, le curseur, le champ et l’application correspondent toujours. Si la suite est identique, elle s’affiche sans attendre une nouvelle temporisation. En cas de différence, le moteur réévalue la saisie. La lettre anticipée ne sert jamais à l’apprentissage. Le délai fixe désactive cette anticipation.
 
 Le moteur utilise notamment l’écart entre les meilleurs candidats, la longueur du préfixe et les indices contextuels. Cette estimation ne garantit pas que le mot soit juste. Désactive le délai adaptatif dans les préférences pour utiliser un délai fixe de 15 à 1 200 ms. La valeur fixe précédente est conservée.
 
 ## Suggestions contextuelles
 
-Essaie `Je réserve un billet de tr` puis `Je réserve un billet d’av`. Le moteur utilise le nom « billet », la préposition et les lettres saisies pour privilégier « train » puis « avion ». Les associations de la version 4.0 sont fournies avec le paquet. Elles fonctionnent même quand l’apprentissage personnel est désactivé.
+Essaie `Je réserve un billet de tr` puis `Je réserve un billet d’av`. Le moteur utilise le nom « billet », la préposition et les lettres saisies pour privilégier « train » puis « avion ». Les associations et le modèle de classement sont fournis avec le paquet. Ils fonctionnent même quand l’apprentissage personnel est désactivé. Avec « Peux-tu changer la photo de ton pr », le modèle privilégie « profil ».
 
 Une correction peut concerner un groupe de mots. Après `Je veux jouer au pia`, l’aperçu ↦ du piano propose de remplacer `au pia`. Tab ou → accepte le changement complet. Échap laisse `au pia` intact. Une construction qui admet plusieurs suites peut rester sans réponse pendant les premières lettres.
 
@@ -55,7 +57,15 @@ Le menu du clavier dans la barre supérieure permet de mettre GhostType en pause
 
 Le moteur reçoit au plus les 160 caractères précédant le curseur via des tubes privés. L’extension vérifie aussi la limite du mot à droite. Elle n’envoie rien sur le réseau et ne tient aucun journal de frappe. Elle exclut les champs signalés comme sensibles, les mots de passe déclarés, les terminaux reconnus et les applications exclues. Une application peut omettre ou tarder à communiquer la nature du champ, notamment si un champ normal devient confidentiel sans perdre le focus. Exclure dans les préférences les applications confidentielles qui ne signalent pas leurs champs correctement.
 
-L’apprentissage est désactivé par défaut. Si tu l’actives, jusqu’à 1 500 groupes de deux à cinq mots connus peuvent être comptés en mémoire et proposés après deux occurrences, y compris dans une autre application. Désactiver l’apprentissage ou fermer la session efface ces compteurs. Les expressions ajoutées manuellement restent dans les préférences GNOME.
+### Apprentissage local par application
+
+**L’apprentissage est activé par défaut dans la 4.3.** Une valeur explicitement enregistrée pour le désactiver est respectée lors de la mise à jour. Pour le couper, ouvre le menu GhostType et désactive « Apprentissage local par application ». Tu peux aussi utiliser la section « Habitudes » des préférences.
+
+Le moteur compte des groupes de deux à cinq mots connus, une fois l’espace ou la ponctuation de fin confirmé par le champ. Une expression peut être proposée à partir de sa deuxième occurrence. Essaie de saisir deux fois « nous aimons les chats » suivi d’une espace dans un document vide. Puis commence « nous aimons les c » dans la même application. GhostType devrait proposer « hats ».
+
+Les groupes sont conservés uniquement en mémoire, avec une limite globale de 1 500. Le moteur reçoit un numéro temporaire par application. Les différents documents, fenêtres et onglets d’une même application peuvent donc partager une habitude. Certaines applications exposent un identifiant commun à plusieurs fenêtres. Le filtrage écarte notamment les lignes contenant des chiffres, une adresse avec @ ou un chemin avec /. Des mots courants peuvent néanmoins être confidentiels. Désactive l’apprentissage ou exclus l’application concernée avant leur saisie.
+
+« Effacer les habitudes apprises » vide la mémoire sans désactiver l’apprentissage. La désactivation de l’apprentissage, la mise en pause de GhostType, la relance du moteur et la fermeture de session effacent également les habitudes. Les expressions ajoutées manuellement restent dans les préférences GNOME et sont utilisables dans toutes les applications autorisées.
 
 
 ## Si aucune proposition n’apparaît
@@ -78,17 +88,17 @@ gnome-extensions install --force ./ghosttype.shell-extension.zip
 Ferme puis rouvre ta session et vérifie l’état de GhostType. Les paramètres GNOME sont conservés. Le menu « Recharger le moteur » ne recharge que le processus linguistique.
 
 <details>
-<summary>Option avancée pour passer de la version 3.2 à la version 4.0 sans fermer la session</summary>
+<summary>Option avancée pour passer à la version 4.3 sans fermer la session</summary>
 
-Cette procédure est propre à la version 4.0. Elle suppose que GhostType est déjà actif et que les nouveaux fichiers sont installés. Vérifie la provenance du paquet avant d’exécuter du code dans la console GNOME.
+Cette procédure est propre à la version 4.3. Elle suppose que GhostType est déjà actif et que les nouveaux fichiers sont installés. Vérifie la provenance du paquet avant d’exécuter du code dans la console GNOME.
 
 Ouvre la console Looking Glass avec Alt + F2, saisis `lg` et valide. Exécute la ligne suivante puis ferme la console avec Échap.
 
 ```js
-await (await import(Main.extensionManager.lookup('ghosttype@local').dir.get_uri()+'/activer.js?v=6')).activer()
+await (await import(Main.extensionManager.lookup('ghosttype@local').dir.get_uri()+'/activer.js?v=7')).activer()
 ```
 
-Le menu doit afficher « GhostType 4.0 ». « Recharger le moteur » seul actualise uniquement le processus linguistique. Le gestionnaire GNOME peut conserver le numéro de la version initiale jusqu’à la prochaine session. Les réglages sont conservés et les compteurs temporaires repartent de zéro.
+Le menu doit afficher « GhostType 4.3 ». « Recharger le moteur » seul actualise uniquement le processus linguistique. Un ancien client recharge le classement, mais l’anticipation et l’apprentissage par application exigent la nouvelle interface. Le gestionnaire GNOME peut conserver le numéro de la version initiale jusqu’à la prochaine session. Les réglages sont conservés et les compteurs temporaires repartent de zéro.
 
 </details>
 
