@@ -1,0 +1,18 @@
+# Sauvegardes, corpus de travail et résultats locaux
+/.build/
+*.log
+__pycache__/
+*.pyc
+.env
+.env.*
+# Archives générées et schémas compilés sur le poste
+/*.zip
+/extension/schemas/gschemas.compiled
+# Configuration locale et fichiers de travail
+/.ssh/
+*.pem
+*.key
+*.p12
+.venv/
+*.swp
+*~
