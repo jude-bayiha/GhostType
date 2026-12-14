@@ -1,0 +1,96 @@
+# Contribuer à GhostType
+
+[Présentation](README.md) · [Guide d’utilisation](docs/utilisation.md) · [Discussions autour des problèmes](https://github.com/jude-bayiha/GhostType/issues)
+
+## Construire le paquet
+
+Pour exécuter les tests du moteur, installe Bash, GJS avec les modules GLibUnix et GioUnix, `glib-compile-schemas`, `timeout`, `zip` et `unzip`. Le développement et les tests de l’interface ont été effectués sous Fedora 45 avec GNOME Shell 51. Les données linguistiques sont déjà présentes dans le dépôt.
+
+```sh
+git clone https://github.com/jude-bayiha/GhostType.git
+cd GhostType
+./pack.sh
+```
+
+La commande valide les schémas, exécute les tests du moteur et de la communication, puis crée deux archives.
+
+- `ghosttype@local.shell-extension.zip` s’installe avec `gnome-extensions install ./ghosttype@local.shell-extension.zip`. Dans les versions publiées sur GitHub, le fichier s’appelle `ghosttype.shell-extension.zip`.
+- `GhostType-sources.zip` contient les sources, la documentation et les tests. Les sauvegardes et journaux de développement restent dans `.build/`.
+
+## Travailler en microcommits
+
+Chaque commit doit porter sur **une seule intention** et pouvoir être relu séparément. Garde les tests ciblés avec la modification quand ils vérifient le même comportement. Sépare les changements indépendants, même lorsqu’ils concernent le même fichier. Évite les commits qui mélangent formatage global, nouvelles fonctionnalités et documentation.
+
+Utilise un préfixe court et un verbe à l’infinitif en français. Une amélioration de l’accord au pluriel pourrait se décomposer ainsi.
+
+1. `feat: reconnaître le pluriel après un déterminant`
+2. `test: couvrir les noms ambigus en contexte`
+3. `docs: illustrer une correction d’accord`
+
+Vérifie la sélection avec `git diff --cached` et `git diff --cached --check`. Indique les tests exécutés dans la demande de fusion. Utilise uniquement des exemples fictifs sans identifiants ni texte privé.
+
+## Où intervenir
+
+| Composant | Rôle |
+| --- | --- |
+| [extension.js](extension/extension.js) | Intégration avec GNOME, affichage au curseur et validation |
+| [guard.js](extension/guard.js) | Limites de mot, vérification de la sélection et des raccourcis |
+| [engine.js](extension/engine.js) et [french.js](extension/french.js) | Index de préfixes, classement contextuel, flexions et corrections |
+| [client.js](extension/client.js) et [worker.js](extension/worker.js) | Communication asynchrone avec le moteur GJS local |
+| [feedback.js](extension/feedback.js) | Délais adaptatifs et compteurs en mémoire |
+| [prefs.js](extension/prefs.js) et [schéma GSettings](extension/schemas/org.gnome.shell.extensions.ghosttype.gschema.xml) | Préférences et valeurs par défaut |
+
+Le moteur ne produit pas de phrases inédites. Les complétions de plusieurs mots s’appuient sur les expressions intégrées, personnelles ou apprises. Le classement utilise les fréquences, jusqu’à trois mots de contexte pour les enchaînements et des règles grammaticales. La détection de langue regarde jusqu’à cinq mots précédents. Une réponse devenue obsolète est ignorée par le client.
+
+## Vérifier une modification
+
+```sh
+gjs -m tests/engine.js
+gjs -m tests/feedback.js
+gjs -m tests/quality.js
+gjs -m tests/client.js
+gjs -m tests/transport.js
+```
+
+Pour un changement linguistique, ajoute à [tests/engine.js](tests/engine.js) un cas qui doit aboutir et un cas voisin où le moteur doit proposer autre chose ou se taire. Le [jeu d’évaluation](tests/quality.js) contient 48 mots cibles et 12 cas de silence. Consulte le [détail du calcul](docs/utilisation.md#statistiques-et-qualité) avant de comparer les résultats.
+
+### Interface GNOME
+
+```sh
+./tests/session.sh gtk4
+./tests/session.sh gtk3
+```
+
+Ces scénarios démarrent GNOME Shell dans une session Wayland isolée, avec un répertoire personnel et un bus D-Bus temporaires. Ils utilisent Python 3, PyGObject, GTK, IBus et les outils de GNOME Shell. Ils vérifient la saisie dans un vrai champ, la validation partielle, Tab, Échap, les délais, les préférences et les champs sensibles. Si les touches virtuelles ne suffisent pas à produire le texte, le scénario l’insère avec la méthode de saisie du bureau de test.
+
+Les variantes facultatives `qt` et `electron` utilisent respectivement PySide6 dans `.build/qt` et un exécutable de démonstration dans `.build/electron/gt-test` avec [tests/electron.js](tests/electron.js) comme point d’entrée. Le scénario `webkit` renvoie 77 lorsque le champ ne communique pas le texte. Les scripts historiques de chargement et de migration utilisent des installations ou archives locales absentes du dépôt.
+
+### Performances
+
+```sh
+gjs -m tests/benchmark.js extension
+```
+
+Pour comparer une modification locale à la dernière version validée, lance les commandes suivantes depuis la racine d’un clone Git. Le script Python alterne l’ordre d’exécution et produit des temps en microsecondes. La vérification de parité doit réussir si les suggestions sont censées rester identiques.
+
+```sh
+mkdir -p .build
+base=$(mktemp -d .build/reference.XXXXXX)
+git archive HEAD extension | tar -x -C "$base"
+gjs -m tests/parity.js "$base/extension"
+python3 tests/benchmark.py "$base/extension" extension --runs 7 --output .build/mesures.json
+```
+
+Les résultats distinguent le démarrage du processus, les allers-retours à vide et les prédictions sur 510 ou 2 040 saisies. Les délais d’affichage et le rendu à l’écran sont exclus. Les [mesures historiques](MESURES.md) documentent les versions antérieures à la première publication GitHub.
+
+## Régénérer les données
+
+Cette étape est facultative. Les scripts réécrivent les tables de l’extension et leurs crédits. Vérifie les sources, les licences et les sommes de contrôle avant de mettre à jour les données.
+
+| Script | Entrée attendue |
+| --- | --- |
+| [tools/lexique.py](tools/lexique.py) | Python avec wordfreq 3.1.1, par exemple `uv run --python 3.12 --with wordfreq==3.1.1 tools/lexique.py` |
+| [tools/context.py](tools/context.py) | [Corpus ManyThings](https://www.manythings.org/anki/fra-eng.zip) dans `.build/fra-eng.zip` |
+| [tools/morphology.py](tools/morphology.py) | [Lexique Grammalecte 7.7](https://www.grammalecte.net/dic/lexique-grammalecte-fr-v7.7.zip) dans `.build/lexique.zip` |
+
+Lance d’abord la génération des lexiques puis les deux autres scripts avec Python 3 depuis la racine. Les corpus peuvent évoluer indépendamment du code. Les [notices de licence](README.md#licences) identifient les sources distribuées.
