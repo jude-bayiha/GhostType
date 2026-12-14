@@ -37,6 +37,8 @@ Vérifie la sélection avec `git diff --cached` et `git diff --cached --check`. 
 | [guard.js](extension/guard.js) | Limites de mot, vérification de la sélection et des raccourcis |
 | [engine.js](extension/engine.js) et [french.js](extension/french.js) | Index de préfixes, classement contextuel, flexions et corrections |
 | [semantics.js](extension/semantics.js) | Pondération des associations à distance et constructions rares ou ambiguës |
+| [ranking.js](extension/ranking.js) et [weights.js](extension/weights.js) | Reclassement des cinq premiers candidats et coefficients entraînés hors ligne |
+| [habits.js](extension/habits.js) | Mémoire temporaire par application, index par préfixe et éviction des groupes les plus anciens |
 | [client.js](extension/client.js) et [worker.js](extension/worker.js) | Communication asynchrone avec le moteur GJS local |
 | [feedback.js](extension/feedback.js) | Délais adaptatifs et compteurs en mémoire |
 | [prefs.js](extension/prefs.js) et [schéma GSettings](extension/schemas/org.gnome.shell.extensions.ghosttype.gschema.xml) | Préférences et valeurs par défaut |
@@ -48,8 +50,12 @@ Le moteur ne produit pas de phrases inédites. Les complétions de plusieurs mot
 ```sh
 gjs -m tests/engine.js
 gjs -m tests/semantics.js
+gjs -m tests/ranking.js
+gjs -m tests/anticipation.js
+gjs -m tests/habits.js
 gjs -m tests/feedback.js
 gjs -m tests/quality.js
+gjs -m tests/quality.js extension tests/messages.json
 gjs -m tests/client.js
 gjs -m tests/transport.js
 ```
@@ -65,7 +71,7 @@ Pour un changement linguistique, ajoute à [tests/engine.js](tests/engine.js) un
 
 Ces scénarios démarrent GNOME Shell dans une session Wayland isolée, avec un répertoire personnel et un bus D-Bus temporaires. Ils utilisent Python 3, PyGObject, GTK, IBus et les outils de GNOME Shell. Ils vérifient la saisie dans un vrai champ, la validation partielle, Tab, Échap, les délais, les préférences et les champs sensibles. Si les touches virtuelles ne suffisent pas à produire le texte, le scénario l’insère avec la méthode de saisie du bureau de test.
 
-Les variantes facultatives `qt` et `electron` utilisent respectivement PySide6 dans `.build/qt` et un exécutable de démonstration dans `.build/electron/gt-test` avec [tests/electron.js](tests/electron.js) comme point d’entrée. Le scénario `webkit` renvoie 77 lorsque le champ ne communique pas le texte. Avec un clone qui contient le tag `v3.2`, `bash tests/reload.sh` vérifie le passage de la 3.2 à la version courante, y compris la relance du moteur par le client précédent. Les variantes plus anciennes dépendent d’archives de développement locales.
+Les variantes facultatives `qt` et `electron` utilisent respectivement PySide6 dans `.build/qt` et un exécutable de démonstration dans `.build/electron/gt-test` avec [tests/electron.js](tests/electron.js) comme point d’entrée. Le scénario `webkit` renvoie 77 lorsque le champ ne communique pas le texte. Avec les tags correspondants, `bash tests/reload.sh` vérifie la migration depuis la 4.0, y compris la relance du moteur par le client précédent. `GT_OPT_OUT=yes bash tests/reload.sh 32` part de la 3.2 avec l’apprentissage explicitement désactivé. Les variantes plus anciennes dépendent d’archives de développement locales.
 
 ### Performances
 
@@ -94,6 +100,7 @@ Cette étape est facultative. Les scripts réécrivent les tables de l’extensi
 | [tools/lexique.py](tools/lexique.py) | Python avec wordfreq 3.1.1, par exemple `uv run --python 3.12 --with wordfreq==3.1.1 tools/lexique.py` |
 | [tools/context.py](tools/context.py) | [Corpus ManyThings](https://www.manythings.org/anki/fra-eng.zip) dans `.build/fra-eng.zip` |
 | [tools/semantics.py](tools/semantics.py) | Même archive ManyThings que pour les fréquences, avec la somme SHA-256 indiquée dans [TATOEBA.txt](extension/TATOEBA.txt) |
+| [tools/train.py](tools/train.py) et [tools/candidates.js](tools/candidates.js) | Même archive, GJS et Python 3. La commande `python3 tools/train.py --check` compare les coefficients sans réécrire le fichier. |
 | [tools/morphology.py](tools/morphology.py) | [Lexique Grammalecte 7.7](https://www.grammalecte.net/dic/lexique-grammalecte-fr-v7.7.zip) dans `.build/lexique.zip` |
 
-Lance d’abord la génération des lexiques puis les autres scripts avec Python 3 depuis la racine. Exécute le script de contexte avant celui des associations et vérifie les nouvelles attributions si tu changes de corpus. Les corpus peuvent évoluer indépendamment du code. Les [notices de licence](README.md#licences) identifient les sources distribuées.
+Lance d’abord la génération des lexiques puis les autres scripts avec Python 3 depuis la racine. Exécute le script de contexte avant celui des associations. Une fois toutes les tables en place, entraîne le classement en dernier avec `python3 tools/train.py`. Le corpus reste dans le répertoire ignoré `.build/`. Vérifie les nouvelles attributions si tu changes de corpus. Les corpus peuvent évoluer indépendamment du code. Les [notices de licence](README.md#licences) identifient les sources distribuées.
