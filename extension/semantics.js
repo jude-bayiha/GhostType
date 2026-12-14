@@ -1,3 +1,38 @@
+const playVerbs='jouer joue joues jouons jouez jouent joué';
+const playObjects={
+    au:'football tennis basket rugby golf volleyball baseball handball hockey badminton',
+    du:'piano violon saxophone violoncelle tambour',
+    'de la':'guitare flûte batterie trompette basse',
+    aux:'échecs cartes dames dés',
+};
+const verbs=new Set(playVerbs.split(' '));
+const incompatible=new Map();
+for (const prep of ['au','du']) {
+    const alternatives=new Map();
+    for (const [expected,names] of Object.entries(playObjects)) {
+        if (prep===expected) continue;
+        for (const noun of names.split(' ')) alternatives.set(noun,expected+' '+noun);
+    }
+    incompatible.set(prep,alternatives);
+}
+
+// Seul un complément direct de « jouer » autorise la correction du groupe.
+// La casse, la ponctuation et les espaces de la saisie sont vérifiés avant
+// toute proposition de remplacement. La validation reste explicite.
+export function playContext(ctx,raw,line) {
+    const prep=ctx.at(-1);
+    if ((prep!=='au' && prep!=='du') || !verbs.has(ctx.at(-2))) return null;
+    const blocked=incompatible.get(prep);
+    const matches=[];
+    if (raw.length>=3) for (const [noun,replacement] of blocked) {
+        if (noun.startsWith(raw)) matches.push(replacement);
+    }
+    const replace=prep+' '+raw;
+    const correction=matches.length===1 && line.endsWith(replace) ?
+        {insert:matches[0],replace,confidence:'normal'} : null;
+    return {blocked,correction};
+}
+
 // Relations éditoriales pour les constructions rares ou ambiguës. Le mot
 // indicateur peut être séparé de la construction par plusieurs mots.
 // Chaque ligne associe des indices, une fin de contexte et des noms possibles.
@@ -7,10 +42,7 @@ const frames = {
         ['billet billets ticket tickets', "d'", 'avion entrée aller autobus'],
         ['faute fautes erreur erreurs', "d'", 'orthographe attention accord impression inattention appréciation'],
         ['faute fautes erreur erreurs', 'de', 'frappe grammaire syntaxe calcul traduction jugement'],
-        ['jouer joue joues jouons jouez jouent joué', 'au', 'football tennis basket rugby golf volleyball baseball handball hockey badminton'],
-        ['jouer joue joues jouons jouez jouent joué', 'du', 'piano violon saxophone violoncelle tambour'],
-        ['jouer joue joues jouons jouez jouent joué', 'à la|de la', 'guitare flûte batterie trompette basse'],
-        ['jouer joue joues jouons jouez jouent joué', 'aux', 'échecs cartes dames dés'],
+        ...Object.entries(playObjects).map(([ending,names])=>[playVerbs,ending,names]),
         ['mécanicien mécanicienne garagiste garage', 'le|un|mon|son|ce', 'moteur véhicule frein pneu vélo camion carburateur'],
         ['mécanicien mécanicienne garagiste', 'la|une|ma|sa|cette', 'voiture moto roue batterie carrosserie courroie'],
         ['réparer répare répares réparé dépanner remplacer', 'le|un|mon|son|ce', 'moteur véhicule vélo téléphone clavier frein'],
@@ -53,7 +85,7 @@ for (const [lang,rows] of Object.entries(frames)) {
 
 // Renforcer uniquement les candidats de la langue dominante. Les associations
 // de corpus sont stockées en dixièmes de point et ne contiennent aucune phrase.
-export function associations(data,lang,ctx,elision,prefix) {
+export function associations(data,lang,ctx,elision,prefix,blocked) {
     if (!data || !ctx.length || !prefix.length) return null;
     const index=byCue[lang];
     const last=elision || ctx.at(-1);
@@ -84,7 +116,7 @@ export function associations(data,lang,ctx,elision,prefix) {
         }
         if (!links) continue;
         for (const [word,weight] of links) {
-            if (!word.startsWith(prefix)) continue;
+            if (!word.startsWith(prefix) || blocked?.has(word)) continue;
             const gain=weight/10 * (1-0.075*(distance-1));
             weights ??= new Map();
             const previous=weights.get(word)??0;

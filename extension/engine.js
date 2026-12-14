@@ -1,4 +1,4 @@
-import {associations, FRAME_BONUS} from './semantics.js';
+import {associations, FRAME_BONUS, playContext} from './semantics.js';
 import {analyse} from './french.js';
 
 const words = /[\p{L}]+(?:['’-][\p{L}]+)*/gu;
@@ -316,7 +316,9 @@ export class Engine {
             return best;
         }
         const elision = phrasePrefix.slice(0,phrasePrefix.length-prefix.length);
-        const links=associations(this.semantic[primary],primary,ctx,elision,prefix);
+        const play=primary==='fr' && this.semantic.fr && !elision ? playContext(ctx,raw,line) : null;
+        if (play?.correction) return play.correction;
+        const links=associations(this.semantic[primary],primary,ctx,elision,prefix,play?.blocked);
         // Une construction précise peut déjà distinguer un candidat à une lettre.
         if (frequent && prefix.length<2 && !links) return null;
         const fr = primary==='fr' ? analyse(this.morph,ctx,elision) : null;
@@ -374,7 +376,7 @@ export class Engine {
             const englishContinuous=lang==='en' && /^(?:am|is|are|was|were|i'm|we're|they're)$/u.test(ctx.at(-1));
             const prefixScore=exact && prefix.length>=4 ? grammar?.score(prefix) : 0;
             function consider(word,position,entry) {
-                if (word.length<=prefix.length || !word.startsWith(prefix)) return;
+                if (word.length<=prefix.length || !word.startsWith(prefix) || play?.blocked.has(word)) return;
                 const hit=related.get(word);
                 const n=hit?.n??0, count=hit?.count??0;
                 if (!prefix && (n<2 || count<10)) return;
