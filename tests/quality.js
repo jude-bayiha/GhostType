@@ -1,3 +1,4 @@
+import GLib from 'gi://GLib';
 // Scénarios écrits pour le test. Le séparateur précède le mot visé.
 // Les cas difficiles restent dans le jeu de référence, même en cas d’échec.
 import {model} from './model.js';
@@ -84,14 +85,25 @@ if (control.saved!==2 || control.total!==5 || control.hit!==1 || control.early!=
     control.correct!==2 || control.incorrect!==1 || control.attempts!==6)
     throw Error('Comptage incorrect');
 const engine=await model(ARGV[0]??'extension');
-const r=evaluate(text=>engine.predict(text),targets,stops);
+const sample=ARGV[1] && ARGV[1]!=='--json' ? JSON.parse(new TextDecoder().decode(GLib.file_get_contents(ARGV[1])[1])) : null;
+const predict=text=>engine.predict(text);
+const groups=sample ? [['fr',sample.fr,[]],['en',sample.en,[]],['total',[...sample.fr,...sample.en],[]]] :
+    [['exemples',targets,stops]];
 const fraction=(n,d)=>d ? (n/d).toFixed(2).replace('.',',') : '—';
 const percent=(n,d)=>d ? fraction(100*n,d)+' %' : '—';
-print(r.targets,'mots cibles, dont',r.hit,'trouvés au moins une fois');
-print('Précision stricte',r.correct,'sur',r.shown,percent(r.correct,r.shown));
-print('Frappes évitables',r.saved,'sur',r.total,percent(r.saved,r.total));
-print('Première offre exacte après',fraction(r.early,r.hit),'lettres en moyenne');
-print('Offres hors cible',r.incorrect,'sur',r.attempts,'positions',percent(r.incorrect,r.attempts));
-print('Dont',r.falseAlarms,'sur',r.stops,'cas où aucune suite n’est attendue');
-for (const [key,{hits,offers}] of Object.entries(r.levels))
-    print('Confiance',key,hits,'sur',offers,percent(hits,offers));
+for (const [name,goals,negative] of groups) {
+    const r=evaluate(predict,goals,negative);
+    if (ARGV.includes('--json')) {
+        print(JSON.stringify({name,...r}));
+        continue;
+    }
+    print(name);
+    print(r.targets,'mots cibles, dont',r.hit,'trouvés au moins une fois');
+    print('Précision stricte',r.correct,'sur',r.shown,percent(r.correct,r.shown));
+    print('Frappes évitables',r.saved,'sur',r.total,percent(r.saved,r.total));
+    print('Première offre exacte après',fraction(r.early,r.hit),'lettres en moyenne');
+    print('Offres hors cible',r.incorrect,'sur',r.attempts,'positions',percent(r.incorrect,r.attempts));
+    if (r.stops) print('Dont',r.falseAlarms,'sur',r.stops,'cas où aucune suite n’est attendue');
+    for (const [key,{hits,offers}] of Object.entries(r.levels))
+        print('Confiance',key,hits,'sur',offers,percent(hits,offers));
+}
