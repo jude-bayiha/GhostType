@@ -135,10 +135,13 @@ export async function probe(instance) {
         const initial=instance.stats.shown;
         if (!instance.prepared?.expected.before.endsWith('Je travaille act'))
             throw Error('Suite non préparée');
+        const old=instance.im.getSurroundingText()[0];
         await key('t'.charCodeAt(0));
-        // Sur un bureau chargé, GTK peut livrer l’événement après la
-        // libération de la touche. Mesurer la mise à jour elle-même.
+        // Comme pour les autres frappes de ce scénario, le clavier
+        // virtuel peut ne pas avoir inséré le caractère dans le champ.
+        if (instance.im.getSurroundingText()[0]===old) await echo('t');
         for (let i=0;i<25 && !instance.from?.before.endsWith('Je travaille act');i++) await wait(10);
+        if (instance.im.getSurroundingText()[0]!==old+'t') throw Error('Lettre t absente du champ');
         if (instance.ghost!=='uellement' || !measure.synchronous || instance.stats.shown!==initial)
             throw Error('Suite anticipée non réutilisée '+JSON.stringify({measure,initial,shown:instance.stats.shown,ghost:instance.ghost}));
         console.log('GT_PREPARED_OK',measure.elapsed);
