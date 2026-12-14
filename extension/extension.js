@@ -7,11 +7,14 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {displayDelay,remainingDelay,SessionStats} from './feedback.js?v=7';
-import {Client} from './client.js?v=5';
+import {Client} from './client.js?v=7';
 import {snapshot, matches, nextState, reflectsKey, firstWord, sameRect, shortcut} from './guard.js?v=7';
 
 const blocked = Clutter.InputContentHintFlags.SENSITIVE_DATA | Clutter.InputContentHintFlags.HIDDEN_TEXT;
 const plain = [Clutter.InputContentPurpose.NORMAL, Clutter.InputContentPurpose.ALPHA];
+function applicationId(win) {
+    return (win.get_gtk_application_id() || win.get_wm_class() || win.get_wm_class_instance?.() || '').toLowerCase();
+}
 const take = new Set(['Right', 'Tab', '<Alt>Right', '<Control>Right', '<Control>space']);
 
 export default class GhostType extends Extension {
@@ -24,6 +27,7 @@ export default class GhostType extends Extension {
         this.stats = new SessionStats();
         this.ready = false;
         this.swallowed = new Set();
+        this.applications = new Map();
         this.im = Main.inputMethod;
         this.indicator = new PanelMenu.Button(0, 'GhostType');
         this.icon = new St.Icon({style_class:'system-status-icon'});
@@ -86,7 +90,9 @@ export default class GhostType extends Extension {
     }
 
     _configure() {
-        this.engine?.configure({lang:this.lang,learn:this.learn,phrases:this.phrases});
+        const learn=this.learn && this.enabled;
+        if (!learn) this.applications.clear();
+        this.engine?.configure({lang:this.lang,learn,phrases:this.phrases});
     }
 
     _start() {
@@ -118,6 +124,7 @@ export default class GhostType extends Extension {
 
     _forget() {
         this._cancel();
+        this.applications.clear();
         this.engine?.clear();
         this._cancel();
     }
@@ -129,8 +136,8 @@ export default class GhostType extends Extension {
             Main.sessionMode.isLocked || im._currentSource?.type !== 'xkb' ||
             !plain.includes(im.content_purpose) || (im.content_hints & blocked) ||
             im.hasPreedit() || im._hints & (IBus.InputHints.PRIVATE | IBus.InputHints.HIDDEN_TEXT)) return false;
-        const id = win.get_gtk_application_id() || win.get_wm_class() || win.get_wm_class_instance?.();
-        if (!id || this.excluded.includes(id.toLowerCase()) ||
+        const id = applicationId(win);
+        if (!id || this.excluded.includes(id) ||
             /terminal|ptyxis|alacritty|wezterm|kitty|keepass|bitwarden|1password|\bghostty\b/i.test(id)) return false;
         const accent = Main.extensionManager.lookup('accent-hold@griffit.gmail.com')?.stateObj;
         return !accent?._pressHold?._popup && !accent?._picker?._actor;
@@ -235,7 +242,13 @@ export default class GhostType extends Extension {
     }
 
     _expect(before,learn,continuation,expected,prepared=null) {
-        this.pending={win:global.display.focus_window,focus:this.im.currentFocus,
+        // L’identifiant de l’application reste dans le Shell. Le moteur
+        // connaît uniquement un numéro temporaire, propre à cette session.
+        const win=global.display.focus_window;
+        const id=this.learn && applicationId(win);
+        if (id && !this.applications.has(id)) this.applications.set(id,this.applications.size+1);
+        const scope=id ? this.applications.get(id) : undefined;
+        this.pending={win,scope,focus:this.im.currentFocus,
             rect:this.im._cursorRect,before,learn,continuation,expected,prepared,until:GLib.get_monotonic_time()+650000};
         this.refresh=GLib.timeout_add(GLib.PRIORITY_DEFAULT,35,()=>{
             this.refresh=0;
@@ -274,7 +287,7 @@ export default class GhostType extends Extension {
         if (this.learn && p.learn && current.before.endsWith(' ') &&
             p.before?.before===current.before.slice(0,-1)) {
             p.learn=false;
-            this.engine.learn(current.before);
+            this.engine.learn(current.before,p.scope);
         }
         if (this.refresh) GLib.source_remove(this.refresh);
         this.refresh=0;
@@ -317,8 +330,8 @@ export default class GhostType extends Extension {
                 // la même prédiction sans apprendre la lettre supposée.
                 const expected=this.fixedDelay===null ? nextState(current,result) : null;
                 if (expected) this.engine.predict(expected.before,answer=>{
-                    if (this.from===current) this.prepared={expected,answer};
-                });
+                    if (this.from===current) this.prepared={expected,answer,scope:p.scope};
+                },p.scope);
                 this.stats.display(current.before,continued,/^\s/u.test(result.insert));
                 return GLib.SOURCE_REMOVE;
             };
@@ -332,8 +345,8 @@ export default class GhostType extends Extension {
         // Une seule utilisation, même si le champ change deux fois par frappe.
         const prepared=p.prepared;
         p.prepared=null;
-        if (matches(prepared?.expected,current)) receive(prepared.answer);
-        else this.engine.predict(current.before,receive);
+        if (matches(prepared?.expected,current) && prepared.scope===p.scope) receive(prepared.answer);
+        else this.engine.predict(current.before,receive,p.scope);
     }
 
     _discardPreview() {
@@ -429,6 +442,7 @@ export default class GhostType extends Extension {
         this.indicator.destroy();
         this.ready = false;
         this.swallowed.clear();
+        this.applications.clear();
         this.stats = this.label = this.indicator = this.icon = this.engine = this.cfg = this.im = null;
     }
 }

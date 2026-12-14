@@ -16,18 +16,35 @@ const client=new Client(real,()=>errors++);
 try {
     await client.loading;
     check(client.ready);
-    const predict=text=>new Promise(resolve=>client.predict(text,resolve));
+    const predict=(text,scope)=>new Promise(resolve=>client.predict(text,resolve,scope));
     const phrases=Array(5000).fill('autre expression très longue');
     phrases.push('une expression très précise');
     client.configure({lang:'fr',learn:false,phrases});
     check((await predict('une expression très pr')).insert==='écise');
     client.configure({lang:'fr',learn:true,phrases:[]});
-    client.learn('nous aimons les chats ');
-    await predict('nous aimons les c');
-    client.learn('nous aimons les chats ');
-    check((await predict('nous aimons les c')).insert==='hats');
+    const cats=async scope=>(await predict('nous aimons les c',scope))?.insert==='hats';
+    for (let i=0;i<2;i++) {
+        client.learn('nous aimons les chats ');
+        check(!await cats());
+    }
+    // Une observation et une requête peuvent partager un message tout
+    // en provenant de deux applications différentes.
+    for (let i=0;i<2;i++) {
+        client.predict('Je travaille ac',()=>{});
+        client.learn('nous aimons les chats ',1);
+        check(!await cats(2));
+    }
+    check(await cats(1) && !await cats(2) && !await cats());
     client.clear();
-    check((await predict('nous aimons les c'))?.insert!=='hats');
+    check(!await cats(1));
+    for (let i=0;i<2;i++) {
+        client.learn('nous aimons les chats ',2);
+        await cats(2);
+    }
+    check(await cats(2));
+    client.configure({lang:'fr',learn:false,phrases:[]});
+    client.configure({lang:'fr',learn:true,phrases:[]});
+    check(!await cats(2));
     check(!errors);
 } finally {
     client.close();

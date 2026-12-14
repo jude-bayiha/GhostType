@@ -13,6 +13,9 @@ const output=new GioUnix.OutputStream({fd:1});
 const encoder=new TextEncoder();
 const send=value=>output.write_all(encoder.encode(JSON.stringify(value)+'\n'),null);
 let settings = {lang:'auto',learn:false,phrases:[]};
+// Un ancien client ne fournit pas de numéro d’application. Continuer à
+// servir les prédictions générales sans partager ses groupes entre fenêtres.
+const scoped=id=>Number.isSafeInteger(id) && id>0;
 send({ready:true});
 while (true) {
     const [line]=input.read_line_utf8(null);
@@ -21,8 +24,10 @@ while (true) {
         const req=JSON.parse(line);
         if (req.settings) settings=req.settings;
         if (req.clear || (req.settings && !settings.learn)) engine.habits.clear();
-        if (req.learn && settings.learn) engine.learn(req.learn);
-        const answer=req.text ? engine.predict(req.text,settings.lang,settings.phrases,settings.learn) : null;
+        if (req.learn && settings.learn && scoped(req.learnScope))
+            engine.learn(req.learn,req.learnScope);
+        const answer=req.text ? engine.predict(req.text,settings.lang,settings.phrases,
+            settings.learn && scoped(req.scope),req.scope) : null;
         send({answer});
     } catch {
         // Les erreurs ne doivent pas inclure le contenu d’une demande.

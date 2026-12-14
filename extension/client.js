@@ -61,23 +61,27 @@ export class Client {
 
     clear() {
         delete this.queue.learn;
+        delete this.queue.learnScope;
         this.queue.clear=true;
         this._flush();
     }
 
-    learn(text) {
+    learn(text,scope) {
         this.queue.learn=text;
+        this.queue.learnScope=scope;
         this._flush();
     }
 
-    predict(text,callback) {
+    predict(text,callback,scope) {
         this.queue.text=text;
+        this.queue.scope=scope;
         this.callback=callback;
         this._flush();
     }
 
     discard() {
         delete this.queue.text;
+        delete this.queue.scope;
         this.callback=null;
         this.inFlight=null;
     }
