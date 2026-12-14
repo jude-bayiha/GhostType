@@ -1,5 +1,6 @@
 import {associations, FRAME_BONUS, playContext} from './semantics.js';
 import {analyse} from './french.js';
+import {shortlist, choose} from './ranking.js';
 
 const words = /[\p{L}]+(?:['’-][\p{L}]+)*/gu;
 const key = s => {
@@ -143,6 +144,7 @@ export class Engine {
     }
 
     constructor(lists, contexts={}, morphology={}, semantic={}) {
+        this.choose=choose;
         this.semantic=semantic;
         this.morph=morphology;
         this.known=new Set(morphology.known);
@@ -396,12 +398,15 @@ export class Engine {
                     if (prefix.length>=4 && !hit && syntax<2 && rank<10000) return;
                     if (knownFrench && !hit && syntax<2.5) return;
                 }
-                const context = hit ? 2.6*n + Math.log2(count+1)*0.7 : 0;
+                const logCount=hit ? Math.log2(count+1) : 0;
+                const context=2.6*n+logCount*0.7;
                 const frequency = entry?.frequency ?? 9 - Math.log10(position)*1.65;
                 const saving = Math.min(8,word.length-prefix.length)*0.035;
                 const semantic=syntax<0 && !strong ? 0 : gain;
                 const score=bias+frequency+syntax+context+saving+semantic;
-                if (score>(candidates.get(word)??-Infinity)) candidates.set(word,score);
+                if (score>(candidates.get(word)?.score??-Infinity))
+                    candidates.set(word,{word,score,frequency,syntax,n,logCount,semantic,bias,
+                        primary:lang===primary,french:lang==='fr',strong});
                 if (score>leading) {
                     leading=score;
                     // Sur une amorce courte, la fréquence à elle seule est
@@ -436,15 +441,19 @@ export class Engine {
         }
         if (candidates.size) {
             if (correctionOnly) return null;
-            const [word,score,margin]=topTwo(candidates);
+            const top=shortlist(candidates);
+            const score=top[0].score;
+            const margin=score-(top[1]?.score??-Infinity);
             if (!prefix.length && margin<0.65) return null;
             if (prefix.length===1 && (score<10 || margin<1)) return null;
             if (prefix.length===2 && (score<6.4 || margin<0.6)) return null;
             if (prefix.length===3 && score<1.5) return null;
-            // Heuristique de présentation, sans modifier le choix du mot.
+            // La marge initiale ne doit pas attribuer une confiance élevée
+            // à un autre mot après reclassement.
+            const winner=this.choose(top,prefix.length,elision);
             const confidence=prefix.length<2 || margin<0.75 || score<2 ? 'low' :
-                margin>=1.8 && supported && (score>=7.5 || prefix.length>=5) ? 'high' : 'normal';
-            offer(word.slice(prefix.length),score,confidence);
+                winner===top[0] && margin>=1.8 && supported && (score>=7.5 || prefix.length>=5) ? 'high' : 'normal';
+            offer(winner.word.slice(prefix.length),score,confidence);
             return best;
         }
 
