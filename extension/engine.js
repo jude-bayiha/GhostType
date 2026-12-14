@@ -1,3 +1,4 @@
+import {associations, FRAME_BONUS} from './semantics.js';
 import {analyse} from './french.js';
 
 const words = /[\p{L}]+(?:['’-][\p{L}]+)*/gu;
@@ -131,7 +132,18 @@ function topTwo(scores) {
 }
 
 export class Engine {
-    constructor(lists, contexts={}, morphology={}) {
+    static load(read) {
+        const lists={}, contexts={}, semantic={};
+        for (const lang of both) {
+            lists[lang]=read(lang+'.txt').trim().split('\n');
+            contexts[lang]=JSON.parse(read(lang+'-context.json'));
+            semantic[lang]=JSON.parse(read(lang+'-semantic.json'));
+        }
+        return new Engine(lists,contexts,JSON.parse(read('fr-morph.json')),semantic);
+    }
+
+    constructor(lists, contexts={}, morphology={}, semantic={}) {
+        this.semantic=semantic;
         this.morph=morphology;
         this.known=new Set(morphology.known);
         this.contexts=contexts;
@@ -303,10 +315,10 @@ export class Engine {
             if (high-runner<0.75) best.confidence='low';
             return best;
         }
-        // Un mot fonctionnel fréquent est rarement le début d’un mot à rallonger.
-        if (frequent && prefix.length<2) return null;
-
         const elision = phrasePrefix.slice(0,phrasePrefix.length-prefix.length);
+        const links=associations(this.semantic[primary],primary,ctx,elision,prefix);
+        // Une construction précise peut déjà distinguer un candidat à une lettre.
+        if (frequent && prefix.length<2 && !links) return null;
         const fr = primary==='fr' ? analyse(this.morph,ctx,elision) : null;
         const caseSafe = !caps && !/\p{Lu}/u.test(raw.slice(1));
         const fixes = primary==='fr' ? mistakes : englishMistakes;
@@ -328,6 +340,8 @@ export class Engine {
         }
         const safeToFix = caseSafe && !exact && prefix.length>=4 && prefix.length<=24;
         if (correctionOnly && !safeToFix) return null;
+        // Une cible complète ne doit pas se prolonger en un dérivé (football → footballeur).
+        if ((links?.get(prefix)??0)>=FRAME_BONUS) return null;
         const candidates = new Map();
         const searches=[];
         let leading=-Infinity, supported=false;
@@ -337,6 +351,7 @@ export class Engine {
             const ranks=this.ranks[lang];
             const grammar=lang==='fr' ? fr : null;
             const contexts=this.contexts[lang] ?? {};
+            const boosts=lang===primary ? links : null;
             const related = new Map();
             const lists=safeToFix ? [] : null;
             for (const {phrase,n} of stems) {
@@ -363,29 +378,41 @@ export class Engine {
                 const hit=related.get(word);
                 const n=hit?.n??0, count=hit?.count??0;
                 if (!prefix && (n<2 || count<10)) return;
-                if (prefix.length===1 && (n<2 || count<6)) return;
-                if (frequent && (!hit || (n===1 && rank<80))) return;
-                if (evidence && prefix.length>=2 && (n<evidence.n ||
-                    (n===evidence.n && count<=evidence.count))) return;
+                const gain=boosts?.get(word)??0;
+                const strong=gain>=FRAME_BONUS;
+                if (!strong) {
+                    if (prefix.length===1 && (n<2 || count<6)) return;
+                    if (frequent && (!hit || (n===1 && rank<80))) return;
+                    if (evidence && prefix.length>=2 && (n<evidence.n ||
+                        (n===evidence.n && count<=evidence.count))) return;
+                }
                 const syntax=grammar?.score(word,entry)??(englishContinuous && /(?:ing|ly)$/u.test(word) ? 2.9 : 0);
-                if (exact && rank<1500 && !hit && syntax<2.5 && prefix.length>=4) return;
-                if (exact && prefix.length>=4 && n<2 && position>=rank &&
-                    (syntax<2.5 || (grammar && syntax<=prefixScore))) return;
-                if (exact && prefix.length>=4 && !hit && syntax<2 && rank<10000) return;
-                if (knownFrench && !hit && syntax<2.5) return;
+                if (!strong && exact) {
+                    if (rank<1500 && !hit && syntax<2.5 && prefix.length>=4) return;
+                    if (prefix.length>=4 && n<2 && position>=rank &&
+                        (syntax<2.5 || (grammar && syntax<=prefixScore))) return;
+                    if (prefix.length>=4 && !hit && syntax<2 && rank<10000) return;
+                    if (knownFrench && !hit && syntax<2.5) return;
+                }
                 const context = hit ? 2.6*n + Math.log2(count+1)*0.7 : 0;
                 const frequency = entry?.frequency ?? 9 - Math.log10(position)*1.65;
                 const saving = Math.min(8,word.length-prefix.length)*0.035;
-                const score=bias+frequency+syntax+context+saving;
+                const semantic=syntax<0 && !strong ? 0 : gain;
+                const score=bias+frequency+syntax+context+saving+semantic;
                 if (score>(candidates.get(word)??-Infinity)) candidates.set(word,score);
                 if (score>leading) {
                     leading=score;
                     // Sur une amorce courte, la fréquence à elle seule est
                     // insuffisante. Chercher un indice grammatical ou contextuel.
-                    supported=n>=2 || syntax>=3.2 || prefix.length>=4;
+                    supported=strong || n>=2 || syntax>=3.2 || prefix.length>=4;
                 }
             }
-            for (const w of related.keys()) consider(w,ranks.get(w)??40000);
+            // Évaluer tous les candidats bonifiés avant le parcours borné des
+            // préfixes, même si leur rang dépasse les 6 000 premiers mots.
+            if (boosts) for (const w of boosts.keys()) {
+                if (ranks.has(w)) consider(w,ranks.get(w));
+            }
+            for (const w of related.keys()) if (!boosts?.has(w)) consider(w,ranks.get(w)??40000);
             if (frequent || prefix.length<2 || (prefix.length===2 && !ctx.length)) continue;
             // Les mots du corpus ont déjà été évalués. Les autres sont
             // classés par fréquence décroissante et ne reçoivent aucun bonus
@@ -402,7 +429,7 @@ export class Engine {
                 const entry=bucket[i];
                 const limit=bias+entry.frequency+ceiling+8*0.035;
                 if (leading-limit>1.8) break;
-                if (!related.has(entry.word)) consider(entry.word,entry.rank,entry);
+                if (!related.has(entry.word) && !boosts?.has(entry.word)) consider(entry.word,entry.rank,entry);
             }
         }
         if (candidates.size) {
