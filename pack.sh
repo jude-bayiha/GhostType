@@ -5,6 +5,7 @@ glib-compile-schemas --strict --dry-run extension/schemas
 gjs -m tests/engine.js
 gjs -m tests/semantics.js
 gjs -m tests/ranking.js
+gjs -m tests/anticipation.js
 gjs -m tests/feedback.js
 gjs -m tests/quality.js
 timeout 15 gjs -m tests/client.js

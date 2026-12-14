@@ -50,3 +50,13 @@ export function shortcut(value, name, state) {
     else if (value.startsWith('<Control>')) mask = 4;
     return mods === mask && value.split('>').at(-1) === name;
 }
+
+// Une lettre de la proposition visible, jamais un remplacement ou une espace.
+// Reproduire exactement la fenêtre de 160 points de code de snapshot().
+export function nextState(state,result) {
+    if (!state || !result?.insert || result.replace) return null;
+    const first=String.fromCodePoint(result.insert.codePointAt(0));
+    if (!/^\p{L}$/u.test(first) || result.insert.length===first.length) return null;
+    const before=Array.from(state.before+first).slice(-160).join('');
+    return {...state,before,cursor:state.cursor+1};
+}
