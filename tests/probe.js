@@ -1,0 +1,186 @@
+// Ce module est injecté uniquement dans la copie de test de l’extension.
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
+const wait = ms=>new Promise(resolve=>GLib.timeout_add(GLib.PRIORITY_DEFAULT,ms,()=>{resolve();return GLib.SOURCE_REMOVE;}));
+export async function probe(instance) {
+    if (GLib.getenv('GT_TEST_SESSION') !== 'isolated') return;
+
+    await wait(25); // Le test est injecté au début de enable().
+    if (instance.fixedDelay!==null) throw Error('Le délai adaptatif devrait être actif');
+    const measure={};
+    const update=instance._update.bind(instance);
+    instance._update=()=>{
+        const previous=instance.pending?.latest;
+        const start=GLib.get_monotonic_time();
+        update();
+        if (instance.pending?.latest && previous!==instance.pending.latest) measure.start=start;
+    };
+    const show=instance._show.bind(instance);
+    let lagged=false;
+    instance._show=(result,previousRect)=>{
+        measure.elapsed=(GLib.get_monotonic_time()-measure.start)/1000;
+        measure.confidence=result.confidence;
+        if (previousRect && instance.from.before==='je voulais te demander' && !lagged) {
+            // Simuler une position de curseur transmise après le texte dans
+            // la seule session de test. Le premier mot vient d’être validé.
+            const latest=instance.im._cursorRect;
+            instance.im._cursorRect=previousRect;
+            try { show(result,previousRect); }
+            finally { instance.im._cursorRect=latest; }
+            lagged=true;
+        } else show(result,previousRect);
+    };
+    const verify=(confidence,ms)=>{
+        if (measure.confidence!==confidence || !(measure.elapsed>=ms-1))
+            throw Error('Délai ou niveau incorrect '+JSON.stringify(measure));
+        console.log('GT_DELAY',confidence,ms,measure.elapsed);
+    };
+
+    const keyboard=global.stage.context.get_backend().get_default_seat().create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+    await wait(4500);
+    Main.overview.hide(); await wait(750);
+    for(let i=0;i<50 && global.display.focus_window?.get_title() !== 'GhostType-Test';i++) { if(i%10===0)console.log("GT_WIN",global.get_window_actors().map(a=>a.meta_window.get_title()),Main.overview.visible,global.display.focus_window?.get_title(),Main.modalCount); const w=global.get_window_actors().find(a=>a.meta_window.get_title()==="GhostType-Test"); if(w)Main.activateWindow(w.meta_window); await wait(100); }
+    await wait(550);
+    if(global.display.focus_window?.get_title() !== 'GhostType-Test') throw Error('Champ de test introuvable');
+    const key=async sym=>{ sym = ({"c":46,"j":36,"e":18," ":57,"v":47,"o":24,"u":22,"l":38,"a":30,"i":23,"s":31,"t":20,"d":32,"m":50})[String.fromCharCode(sym)]??106;
+        keyboard.notify_key(GLib.get_monotonic_time(),sym,Clutter.KeyState.PRESSED);
+        await wait(35);
+        keyboard.notify_key(GLib.get_monotonic_time(),sym,Clutter.KeyState.RELEASED);
+        await wait(60);
+    };
+    Main.overview.hide(); await wait(450);
+    const report=()=>console.log('GT_TEST',instance.enabled,Main.modalCount,Main.overview.visible,Main.sessionMode.isLocked,global.display.focus_window?.get_gtk_application_id(),global.display.focus_window?.get_wm_class(),instance.im._currentSource?.type,instance.im.hasPreedit(),instance.ready,!!instance.context,!!instance.im._context,!!instance.im.currentFocus, instance._eligible(),instance.im.content_purpose,instance.im.content_hints,JSON.stringify(instance.im.getSurroundingText()),JSON.stringify(instance.im._cursorRect),instance.ghost,instance.label.visible);
+    const webkit=GLib.getenv('GT_TOOLKIT')==='webkit';
+    const echo=async c=>{
+        if (webkit) GLib.file_set_contents(GLib.get_home_dir()+'/character',c);
+        else instance.im.commit(c);
+    };
+    report();
+    await key(106);
+    await wait(150);
+    if(!instance.im.getSurroundingText()[0]) {
+        console.log('GT_TEST saisie simulée',webkit?'WebKit':'im.commit');
+        for(const c of 'je voulais te dem') {
+            await key(c.charCodeAt(0));
+            await echo(c);
+            await wait(50);
+        }
+    } else for(const c of 'e voulais te dem') await key(c.charCodeAt(0));
+    await wait(420);
+    report();
+    if (webkit && !instance.im.getSurroundingText()[0] && !instance.label.visible) {
+        GLib.file_set_contents(GLib.get_home_dir()+'/unsupported','WebKit ne transmet pas le texte');
+        return;
+    }
+    if (!instance.label.visible || instance.ghost!=='ander si tu étais disponible demain') throw Error('Aperçu incorrect');
+    const send = async (code, state) => {
+        keyboard.notify_key(GLib.get_monotonic_time(),code,state);
+        await wait(80);
+    };
+    await send(56,Clutter.KeyState.PRESSED);
+    await key(Clutter.KEY_Right);
+    await send(56,Clutter.KeyState.RELEASED);
+    await wait(400);
+    report();
+    if (instance.im.getSurroundingText()[0]!=='je voulais te demander') throw Error('Validation du mot incorrecte');
+    if (!instance.label.visible || !instance.ghost || instance.rect?.x!==instance.im._cursorRect?.x)
+        throw Error('Suite perdue après changement tardif du rectangle');
+    if (lagged) console.log('GT_CURSOR_OK');
+    const tab = async () => {
+        await send(15,Clutter.KeyState.PRESSED);
+        await send(15,Clutter.KeyState.RELEASED);
+    };
+    await tab();
+    await wait(320);
+    report();
+    if (instance.label.visible || instance.im.getSurroundingText()[0]!=='je voulais te demander si tu étais disponible demain') throw Error('Texte final incorrect');
+    const typeEnd = async (start,last) => {
+        instance.im.commit(start);
+        await wait(120);
+        const before=instance.im.getSurroundingText()[0];
+        await key(last.charCodeAt(0));
+        if(instance.im.getSurroundingText()[0]===before) await echo(last);
+        await wait(300);
+        report();
+    };
+    await typeEnd('. Peux-tu m’apprendre à jouer au foo','t');
+    if (instance.ghost!=='ball') throw Error('Complétion du sport incorrecte');
+    await key(Clutter.KEY_Right);
+    await wait(300);
+    report();
+    if (!instance.im.getSurroundingText()[0].endsWith('football') || instance.label.visible) throw Error('Nouvelle proposition après validation');
+    await typeEnd('. Un problem','e');
+    if (!instance.im.getSurroundingText()[0].endsWith('probleme') || instance.replace!=='probleme') throw Error('Correction prématurée ou absente');
+    await tab();
+    await wait(300);
+    report();
+    // Qt peut conserver le cache GNOME si le remplacement garde le même nombre de caractères.
+    // On vérifie le champ après la frappe suivante ainsi que sa valeur réelle dans session.sh.
+    if (instance.label.visible) throw Error('Aperçu encore affiché');
+    await typeEnd('. Un problem','e');
+    await send(1,Clutter.KeyState.PRESSED);
+    await send(1,Clutter.KeyState.RELEASED);
+    await wait(200);
+    if (!instance.im.getSurroundingText()[0].endsWith('Un problème. Un probleme') || instance.label.visible)
+        throw Error('Échap a modifié le texte ou laissé un aperçu');
+    console.log('GT_TEST correction ignorée');
+    await typeEnd('. Je travaille a','c');
+    if (instance.ghost!=='tuellement') throw Error('Aperçu trop tardif');
+    verify('high',15);
+    await tab();
+    await wait(250);
+    if (!instance.im.getSurroundingText()[0].endsWith('Je travaille actuellement')) throw Error('Mauvaise suite après ac');
+    console.log('GT_TEST préfixe ac validé');
+    const toolkit=GLib.getenv('GT_TOOLKIT');
+    if (['gtk3','gtk4'].includes(toolkit)) {
+        const counts=instance.stats;
+        if (counts.accepted!==5 || counts.escaped!==1 || counts.completed!==4 ||
+            counts.shown<6 || counts.saved<=0) throw Error('Compteurs incorrects '+JSON.stringify(counts));
+        console.log('GT_STATS',JSON.stringify(counts));
+        await typeEnd('. Le problème act','u');
+        if (instance.ghost!=='el') throw Error('Aperçu standard absent');
+        verify('normal',30);
+        await typeEnd('. Je veux ac','t');
+        if (instance.ghost!=='iver') throw Error('Aperçu ambigu absent');
+        verify('low',60);
+        instance.cfg.set_int('delay',750);
+        instance.cfg.set_boolean('adaptive-delay',false);
+        await typeEnd('. Je travaille a','c');
+        if (instance.label.visible) throw Error('Délai fixe ignoré');
+        await wait(550);
+        if (instance.ghost!=='tuellement') throw Error('Délai fixe interrompu');
+        verify('high',750);
+        await typeEnd('. Je travaille a','c');
+        instance.cfg.set_boolean('adaptive-delay',true);
+        await wait(550);
+        if (instance.label.visible || instance.displayTimer) throw Error('Ancien aperçu non annulé');
+        GLib.file_set_contents(GLib.get_home_dir()+'/middle','ok');
+        await wait(250);
+        const before=instance.im.getSurroundingText()[0];
+        await key('c'.charCodeAt(0));
+        if (instance.im.getSurroundingText()[0]===before) await echo('c');
+        await wait(220);
+        if (instance.ghost!=='tuellement' || instance.from.inline) throw Error('Aperçu avant la virgule incorrect');
+        await tab();
+        await wait(250);
+        if (instance.im.getSurroundingText()[0]!=='Je travaille actuellement, ici.') throw Error('Texte à droite endommagé');
+        console.log('GT_TEST texte après le curseur intact');
+    }
+    if (['gtk4','gtk3','qt'].includes(toolkit)) {
+        GLib.file_set_contents(GLib.get_home_dir()+'/sensitive','ok');
+        await wait(600);
+        if (instance._eligible()) throw Error('Champ sensible accepté');
+        console.log('GT_TEST champ sensible exclu');
+    }
+    const statsMenu=instance.indicator.menu._getMenuItems().find(
+        item=>item.label?.text==='Statistiques de la session')?.menu;
+    if (!statsMenu) throw Error('Menu de statistiques absent');
+    statsMenu.open(false);
+    const rows=statsMenu._getMenuItems();
+    if (rows[0].label.text!==instance.stats.lines()[0]) throw Error('Compteurs non actualisés');
+    rows.at(-1).activate(null);
+    if (instance.stats.shown || instance.stats.saved) throw Error('Remise à zéro incomplète');
+    console.log('GT_STATS reset OK');
+    GLib.file_set_contents(GLib.get_home_dir()+'/done','ok');
+}
