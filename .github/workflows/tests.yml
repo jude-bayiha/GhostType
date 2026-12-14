@@ -1,0 +1,32 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gjs:
+    name: Moteur et archives
+    runs-on: ubuntu-latest
+    container: registry.fedoraproject.org/fedora:45
+    timeout-minutes: 10
+    steps:
+      - name: Installer GJS et les outils de construction
+        run: dnf -y --setopt=install_weak_deps=False install git-core gjs glib2 zip unzip
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Tester et construire GhostType
+        run: ./pack.sh
+      - name: Vérifier le paquet distribué
+        shell: bash
+        run: |
+          mkdir -p .build/paquet
+          unzip -q ghosttype@local.shell-extension.zip -d .build/paquet
+          glib-compile-schemas --strict .build/paquet/schemas
+          timeout 20 gjs -m tests/client.js .build/paquet
+          test -f .build/paquet/LICENSE
