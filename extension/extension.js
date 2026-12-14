@@ -8,7 +8,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {displayDelay,remainingDelay,SessionStats} from './feedback.js?v=5';
 import {Client} from './client.js?v=5';
-import {snapshot, matches, reflectsKey, firstWord, sameRect, shortcut} from './guard.js?v=3';
+import {snapshot, matches, nextState, reflectsKey, firstWord, sameRect, shortcut} from './guard.js?v=7';
 
 const blocked = Clutter.InputContentHintFlags.SENSITIVE_DATA | Clutter.InputContentHintFlags.HIDDEN_TEXT;
 const plain = [Clutter.InputContentPurpose.NORMAL, Clutter.InputContentPurpose.ALPHA];
@@ -117,6 +117,7 @@ export default class GhostType extends Extension {
     }
 
     _forget() {
+        this._cancel();
         this.engine?.clear();
         this._cancel();
     }
@@ -219,10 +220,11 @@ export default class GhostType extends Extension {
         const character=IBus.keyval_to_unicode(v);
         const continuation=this.ghost && !this.replace && this._current(stateNow) &&
             character && this.ghost.startsWith(character) ? this.ghost.slice(character.length) : null;
+        const prepared=continuation ? this.prepared : null;
         this._cancel();
         if (!(state & (4|8|64|128|(7<<26))) && (character.codePointAt(0)>=32 || name==='BackSpace')) {
             const expected=/^[\p{L} ]$/u.test(character) ? character : '';
-            this._expect(stateNow,name==='space',continuation,expected);
+            this._expect(stateNow,name==='space',continuation,expected,prepared);
         }
         return false;
     }
@@ -232,9 +234,9 @@ export default class GhostType extends Extension {
             matches(this.from,now);
     }
 
-    _expect(before,learn,continuation,expected) {
+    _expect(before,learn,continuation,expected,prepared=null) {
         this.pending={win:global.display.focus_window,focus:this.im.currentFocus,
-            rect:this.im._cursorRect,before,learn,continuation,expected,until:GLib.get_monotonic_time()+650000};
+            rect:this.im._cursorRect,before,learn,continuation,expected,prepared,until:GLib.get_monotonic_time()+650000};
         this.refresh=GLib.timeout_add(GLib.PRIORITY_DEFAULT,35,()=>{
             this.refresh=0;
             if (this._eligible() && this.pending?.focus===this.im.currentFocus &&
@@ -285,7 +287,7 @@ export default class GhostType extends Extension {
             if (latest()) this._cancel();
             return GLib.SOURCE_REMOVE;
         });
-        this.engine.predict(current.before,result=>{
+        const receive=result=>{
             if (!latest()) return;
             if (result && /^\s/u.test(current.right) && !result.replace)
                 result.insert=result.insert.trimEnd();
@@ -311,6 +313,12 @@ export default class GhostType extends Extension {
                 this.win=p.win;
                 this.focus=p.focus;
                 this._show(result,p.rect);
+                // Anticiper seulement après affichage. Le processus utilise
+                // la même prédiction sans apprendre la lettre supposée.
+                const expected=this.fixedDelay===null ? nextState(current,result) : null;
+                if (expected) this.engine.predict(expected.before,answer=>{
+                    if (this.from===current) this.prepared={expected,answer};
+                });
                 this.stats.display(current.before,continued,/^\s/u.test(result.insert));
                 return GLib.SOURCE_REMOVE;
             };
@@ -320,10 +328,16 @@ export default class GhostType extends Extension {
             const wait=remainingDelay(target,GLib.get_monotonic_time()-received);
             if (wait) this.displayTimer=GLib.timeout_add(GLib.PRIORITY_DEFAULT,wait,present);
             else present();
-        });
+        };
+        // Une seule utilisation, même si le champ change deux fois par frappe.
+        const prepared=p.prepared;
+        p.prepared=null;
+        if (matches(prepared?.expected,current)) receive(prepared.answer);
+        else this.engine.predict(current.before,receive);
     }
 
     _discardPreview() {
+        this.prepared=null;
         this.engine?.discard();
         if (this.displayTimer) GLib.source_remove(this.displayTimer);
         this.displayTimer=0;
