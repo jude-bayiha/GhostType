@@ -1,4 +1,4 @@
-Fréquences agrégées pour GhostType, calculées sur les paires français-anglais de Tatoeba, sélection de ManyThings.org du 13 février 2026. Aucune phrase brute incluse dans ces tables.
+Fréquences et associations agrégées pour GhostType (*-context.json et *-semantic.json), calculées sur les paires français-anglais de Tatoeba, sélection de ManyThings.org du 13 février 2026. Aucune phrase brute incluse dans ces tables.
 https://www.manythings.org/anki/fra-eng.zip
 https://tatoeba.org/
 CC BY 2.0 France — https://creativecommons.org/licenses/by/2.0/fr/
