@@ -1,9 +1,19 @@
 import {Habits} from '../extension/habits.js';
+import {snapshot,confirmedBoundary} from '../extension/guard.js';
 import {model} from './model.js';
 
 function check(value,label) {
     if (!value) throw Error(label);
 }
+
+const long='😀'.repeat(160)+' nous aimons les chats';
+const state=n=>snapshot(n,Array.from(n).length,Array.from(n).length);
+for (const ch of [' ','.',',','?','!'])
+    check(confirmedBoundary(state(long),state(long+ch),ch),'Séparateur dans un document long');
+check(!confirmedBoundary(state(long),state(long+'!'),' '),'Séparateur différent');
+check(!confirmedBoundary(state(long),state(long+'x'),'x'),'Milieu de mot');
+check(!confirmedBoundary(state('nous'),state('vous '),' '),'Texte modifié');
+check(!confirmedBoundary(state('nous'),state('nous  '),' '),'Collage');
 
 const store=new Habits(2);
 store.add(1,'nous partons');

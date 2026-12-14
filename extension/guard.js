@@ -60,3 +60,11 @@ export function nextState(state,result) {
     const before=Array.from(state.before+first).slice(-160).join('');
     return {...state,before,cursor:state.cursor+1};
 }
+
+// L’apprentissage attend la confirmation du séparateur par le champ. Un
+// document long fait glisser d’un caractère la fenêtre de texte reçue.
+export function confirmedBoundary(previous,current,separator) {
+    if (!previous || !current || !/^[ .,!?]$/u.test(separator) ||
+        current.cursor!==previous.cursor+1 || current.right!==previous.right) return false;
+    return Array.from(previous.before+separator).slice(-160).join('')===current.before;
+}

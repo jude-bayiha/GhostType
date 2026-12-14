@@ -8,7 +8,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {displayDelay,remainingDelay,SessionStats} from './feedback.js?v=7';
 import {Client} from './client.js?v=7';
-import {snapshot, matches, nextState, reflectsKey, firstWord, sameRect, shortcut} from './guard.js?v=7';
+import {snapshot, matches, nextState, confirmedBoundary, reflectsKey, firstWord, sameRect, shortcut} from './guard.js?v=7';
 
 const blocked = Clutter.InputContentHintFlags.SENSITIVE_DATA | Clutter.InputContentHintFlags.HIDDEN_TEXT;
 const plain = [Clutter.InputContentPurpose.NORMAL, Clutter.InputContentPurpose.ALPHA];
@@ -215,7 +215,7 @@ export default class GhostType extends Extension {
                         const count = Array.from(replace).length;
                         this.im.delete_surrounding(-count,count);
                     } else if (more) {
-                        this._expect(stateNow,false,null,extra.at(-1));
+                        this._expect(stateNow,null,null,extra.at(-1));
                     }
                     this.im.commit(extra);
                     this.stats.accept(extra,!!replace,full ? this.accept : this.word);
@@ -231,7 +231,7 @@ export default class GhostType extends Extension {
         this._cancel();
         if (!(state & (4|8|64|128|(7<<26))) && (character.codePointAt(0)>=32 || name==='BackSpace')) {
             const expected=/^[\p{L} ]$/u.test(character) ? character : '';
-            this._expect(stateNow,name==='space',continuation,expected,prepared);
+            this._expect(stateNow,character,continuation,expected,prepared);
         }
         return false;
     }
@@ -241,7 +241,7 @@ export default class GhostType extends Extension {
             matches(this.from,now);
     }
 
-    _expect(before,learn,continuation,expected,prepared=null) {
+    _expect(before,separator,continuation,expected,prepared=null) {
         // L’identifiant de l’application reste dans le Shell. Le moteur
         // connaît uniquement un numéro temporaire, propre à cette session.
         const win=global.display.focus_window;
@@ -249,7 +249,7 @@ export default class GhostType extends Extension {
         if (id && !this.applications.has(id)) this.applications.set(id,this.applications.size+1);
         const scope=id ? this.applications.get(id) : undefined;
         this.pending={win,scope,focus:this.im.currentFocus,
-            rect:this.im._cursorRect,before,learn,continuation,expected,prepared,until:GLib.get_monotonic_time()+650000};
+            rect:this.im._cursorRect,before,separator,continuation,expected,prepared,until:GLib.get_monotonic_time()+650000};
         this.refresh=GLib.timeout_add(GLib.PRIORITY_DEFAULT,35,()=>{
             this.refresh=0;
             if (this._eligible() && this.pending?.focus===this.im.currentFocus &&
@@ -284,9 +284,8 @@ export default class GhostType extends Extension {
         // Le champ peut évoluer plusieurs fois par frappe. Ne conserver que
         // la dernière prédiction et sa minuterie, y compris pendant le calcul.
         this._discardPreview();
-        if (this.learn && p.learn && current.before.endsWith(' ') &&
-            p.before?.before===current.before.slice(0,-1)) {
-            p.learn=false;
+        if (this.learn && p.scope && confirmedBoundary(p.before,current,p.separator)) {
+            p.separator=null;
             this.engine.learn(current.before,p.scope);
         }
         if (this.refresh) GLib.source_remove(this.refresh);
