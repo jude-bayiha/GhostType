@@ -10,7 +10,7 @@
 
 ## Installation
 
-GhostType 3.2 cible **GNOME Shell 51 sous Wayland** avec une disposition de clavier XKB. Le paquet contient les données de français et d’anglais. Il fonctionne hors ligne, sans compte ni modèle à télécharger.
+GhostType 4.0 cible **GNOME Shell 51 sous Wayland** avec une disposition de clavier XKB. Le paquet contient les données de français et d’anglais. Il fonctionne hors ligne, sans compte ni modèle à télécharger.
 
 1. [Télécharge l’extension au format ZIP](https://github.com/jude-bayiha/GhostType/releases/latest/download/ghosttype.shell-extension.zip) et garde le fichier compressé.
 2. Ouvre un terminal dans le dossier du téléchargement et exécute la commande suivante.
@@ -26,10 +26,17 @@ Pour les mises à jour, le diagnostic et la désinstallation, consulte le [guide
 
 ## Une même amorce, plusieurs suites
 
-GhostType combine la fréquence des mots, les mots précédents et des indices grammaticaux. Il privilégie le français et peut passer à l’anglais en fonction du texte.
+GhostType 4.0 combine la fréquence, la grammaire et les liens entre les mots de la phrase. Il reconnaît par exemple le lien entre « billet » et « train » dans « réserver un billet de tr ». Le moteur privilégie le français et peut passer à l’anglais en fonction du texte.
+
+Le paquet comprend 17 607 associations calculées à l’avance et des règles pour les constructions ambiguës. Le [protocole et les résultats de la comparaison avec la 3.2](docs/semantique.md) détaillent les progrès et les limites sur 12 694 exemples.
 
 | Tu écris | Après validation |
 | --- | --- |
+| Réserver un billet de tr | Réserver un billet de **train** |
+| Le mécanicien répare le mo | Le mécanicien répare le **moteur** |
+| Une faute d’o | Une faute d’**orthographe** |
+| Apprendre à jouer au te | Apprendre à jouer au **tennis** |
+| Apprendre à jouer au pia | Apprendre à jouer **du piano** |
 | Je travaille ac | Je travaille **actuellement** |
 | La situation ac | La situation **actuelle** |
 | Les dernières actu | Les dernières **actualités** |
@@ -65,5 +72,5 @@ Le code original de GhostType est distribué sous [licence MIT](LICENSE) par [Ju
 | Ressource | Licence et crédits |
 | --- | --- |
 | Listes de mots issues de wordfreq | [CC BY-SA 4.0](extension/SOURCES.txt) |
-| Fréquences de mots consécutifs issues de Tatoeba via ManyThings | [CC BY 2.0 France](extension/TATOEBA.txt) |
+| Fréquences et associations issues de Tatoeba via ManyThings | [CC BY 2.0 France](extension/TATOEBA.txt) |
 | Formes fléchies issues du lexique de Grammalecte | [MPL 2.0](extension/GRAMMALECTE.txt) |

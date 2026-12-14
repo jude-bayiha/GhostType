@@ -32,6 +32,12 @@ Le **délai adaptatif** est actif par défaut. GhostType vise 15 ms pour une sug
 
 Le moteur utilise notamment l’écart entre les meilleurs candidats, la longueur du préfixe et les indices contextuels. Cette estimation ne garantit pas que le mot soit juste. Désactive le délai adaptatif dans les préférences pour utiliser un délai fixe de 15 à 1 200 ms. La valeur fixe précédente est conservée.
 
+## Suggestions contextuelles
+
+Essaie `Je réserve un billet de tr` puis `Je réserve un billet d’av`. Le moteur utilise le nom « billet », la préposition et les lettres saisies pour privilégier « train » puis « avion ». Les associations de la version 4.0 sont fournies avec le paquet. Elles fonctionnent même quand l’apprentissage personnel est désactivé.
+
+Une correction peut concerner un groupe de mots. Après `Je veux jouer au pia`, l’aperçu ↦ du piano propose de remplacer `au pia`. Tab ou → accepte le changement complet. Échap laisse `au pia` intact. Une construction qui admet plusieurs suites peut rester sans réponse pendant les premières lettres.
+
 ## Statistiques et qualité
 
 Dans le menu de GhostType, « Statistiques de la session » affiche des compteurs en mémoire. Ils ne contiennent aucun texte ni nom d’application. La remise à zéro, la désactivation de l’extension ou la fin de la session les effacent. Ils sont indépendants de l’apprentissage.
@@ -72,17 +78,17 @@ gnome-extensions install --force ./ghosttype.shell-extension.zip
 Ferme puis rouvre ta session et vérifie l’état de GhostType. Les paramètres GNOME sont conservés. Le menu « Recharger le moteur » ne recharge que le processus linguistique.
 
 <details>
-<summary>Option avancée pour passer de la version de développement 3.1 à la version 3.2 sans fermer la session</summary>
+<summary>Option avancée pour passer de la version 3.2 à la version 4.0 sans fermer la session</summary>
 
-Cette procédure est propre à la version 3.2. Elle suppose que GhostType est déjà actif et que les nouveaux fichiers sont installés. Vérifie la provenance du paquet avant d’exécuter du code dans la console GNOME.
+Cette procédure est propre à la version 4.0. Elle suppose que GhostType est déjà actif et que les nouveaux fichiers sont installés. Vérifie la provenance du paquet avant d’exécuter du code dans la console GNOME.
 
 Ouvre la console Looking Glass avec Alt + F2, saisis `lg` et valide. Exécute la ligne suivante puis ferme la console avec Échap.
 
 ```js
-await (await import(Main.extensionManager.lookup('ghosttype@local').dir.get_uri()+'/activer.js?v=5')).activer()
+await (await import(Main.extensionManager.lookup('ghosttype@local').dir.get_uri()+'/activer.js?v=6')).activer()
 ```
 
-Le menu doit afficher « GhostType 3.2 ». « Recharger le moteur » seul actualise uniquement le processus linguistique. Le gestionnaire GNOME peut conserver le numéro de la version initiale jusqu’à la prochaine session. Les réglages sont conservés et les compteurs temporaires repartent de zéro.
+Le menu doit afficher « GhostType 4.0 ». « Recharger le moteur » seul actualise uniquement le processus linguistique. Le gestionnaire GNOME peut conserver le numéro de la version initiale jusqu’à la prochaine session. Les réglages sont conservés et les compteurs temporaires repartent de zéro.
 
 </details>
 
