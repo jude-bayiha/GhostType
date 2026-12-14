@@ -1,0 +1,9 @@
+fr-morph.json est une adaptation du Lexique des formes fléchies du français
+de Grammalecte v7.7 (Olivier R., Dicollecte). Licence MPL 2.0.
+Source : https://www.grammalecte.net/dic/lexique-grammalecte-fr-v7.7.zip
+Sélection et réduction des étiquettes, des domaines et des conjugaisons pour
+GhostType par tools/morphology.py. Les données modifiées sont en JSON lisible.
+This Source Code Form is subject to the terms of the Mozilla Public
+License, v. 2.0. If a copy of the MPL was not distributed with this
+file, You can obtain one at https://mozilla.org/MPL/2.0/.
+SHA-256 de l’archive : bdccf2065e252010253171000a38de84581407896b6bc60aca7d4d69dab7e4d2
