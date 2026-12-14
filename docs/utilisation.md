@@ -1,0 +1,91 @@
+# Utiliser GhostType
+
+[Retour au projet](../README.md) · [Télécharger la dernière version](https://github.com/jude-bayiha/GhostType/releases/latest)
+
+## Premier essai
+
+Pour installer l’extension, suis les [instructions du README](../README.md#installation). Tu peux vérifier la version de GNOME avec `gnome-shell --version` et le type de session avec `echo "$XDG_SESSION_TYPE"`.
+
+Tape les débuts de phrase suivants. Les lettres à saisir dépendent de la phrase et des expressions personnelles. Ces exemples correspondent aux réglages par défaut.
+
+| Saisie | Résultat après validation |
+| --- | --- |
+| Je travaille ac | Je travaille actuellement |
+| Le problème act | Le problème actuel |
+| La situation ac | La situation actuelle |
+| Les dernières actu | Les dernières actualités |
+| Je veux act | Je veux activer |
+| Peux-tu m’apprendre à jouer au foot | Peux-tu m’apprendre à jouer au football |
+| J’ai manger | J’ai mangé |
+| Les enfants joue | Les enfants jouent |
+| I am curr | I am currently |
+
+La suite apparaît en gris près du curseur. Une correction est précédée de ↦. Un encart apparaît si le champ contient déjà du texte à droite ou si la place est insuffisante. Le placement dépend du rectangle que l’application communique à GNOME.
+
+- **Tab ou →** valide la proposition complète.
+- **Alt + →** accepte un mot ou la correction entière.
+- **Échap** ignore la proposition et laisse le texte intact. On peut aussi continuer à écrire.
+
+Les raccourcis agissent seulement sur une proposition visible et encore valable. Une correction peut rester disponible après une espace. GhostType vérifie de nouveau la fenêtre, le champ, la position et le texte avant de remplacer les caractères concernés.
+
+Le **délai adaptatif** est actif par défaut. GhostType vise 15 ms pour une suggestion jugée très probable ou une suite déjà visible qui se confirme, 30 ms pour les autres propositions ordinaires et 60 ms en cas d’ambiguïté. Ces délais commencent à la réception du texte mis à jour et incluent le calcul. Le temps de transmission du champ, la charge du système et le rendu à l’écran peuvent allonger l’attente perçue.
+
+Le moteur utilise notamment l’écart entre les meilleurs candidats, la longueur du préfixe et les indices contextuels. Cette estimation ne garantit pas que le mot soit juste. Désactive le délai adaptatif dans les préférences pour utiliser un délai fixe de 15 à 1 200 ms. La valeur fixe précédente est conservée.
+
+## Statistiques et qualité
+
+Dans le menu de GhostType, « Statistiques de la session » affiche des compteurs en mémoire. Ils ne contiennent aucun texte ni nom d’application. La remise à zéro, la désactivation de l’extension ou la fin de la session les effacent. Ils sont indépendants de l’apprentissage.
+
+- **Validations** rapporte les validations complètes ou partielles aux propositions affichées. Une suite qui se raccourcit à l’identique reste une seule proposition.
+- **Frappes évitées** additionne les caractères complétés moins le coût estimé du raccourci, avec un minimum de zéro par validation. Les corrections sont exclues de cette estimation.
+- **Lettres avant suggestion validée** donne la longueur moyenne du préfixe lors de la première apparition des complétions finalement acceptées. Un nouveau mot proposé après une espace commence à zéro.
+- **Refus par Échap** mesure seulement les refus explicites. Continuer à écrire ne prouve pas qu’une suggestion était mauvaise.
+
+Pour vérifier la pertinence indépendamment des habitudes d’une personne, exécute `gjs -m tests/quality.js`. Le script rejoue tous les préfixes de 48 mots français et anglais dans des phrases écrites pour ce test, puis 12 cas où aucune suggestion n’est attendue. Il compare la suite entière avec la cible, compte une seule validation par mot à la première proposition exacte et inclut les absences de réponse dans le nombre de positions. Une autre suite plausible peut donc être comptée comme erreur. Le jeu inclut des exemples de développement et sert à comparer les versions. Ses résultats ne mesurent pas la qualité sur des textes inconnus.
+
+## Paramètres et confidentialité
+
+Le menu du clavier dans la barre supérieure permet de mettre GhostType en pause, d’ouvrir les préférences et d’effacer les habitudes apprises. Il indique le résultat du dernier essai sans en afficher le texte. « Recharger le moteur » relance le processus linguistique local et efface sa mémoire temporaire. Cette action permet aussi de charger de nouveaux dictionnaires sans redémarrer le Shell.
+
+Le moteur reçoit au plus les 160 caractères précédant le curseur via des tubes privés. L’extension vérifie aussi la limite du mot à droite. Elle n’envoie rien sur le réseau et ne tient aucun journal de frappe. Elle exclut les champs signalés comme sensibles, les mots de passe déclarés, les terminaux reconnus et les applications exclues. Une application peut omettre ou tarder à communiquer la nature du champ, notamment si un champ normal devient confidentiel sans perdre le focus. Exclure dans les préférences les applications confidentielles qui ne signalent pas leurs champs correctement.
+
+L’apprentissage est désactivé par défaut. Si tu l’actives, jusqu’à 1 500 groupes de deux à cinq mots connus peuvent être comptés en mémoire et proposés après deux occurrences, y compris dans une autre application. Désactiver l’apprentissage ou fermer la session efface ces compteurs. Les expressions ajoutées manuellement restent dans les préférences GNOME.
+
+
+## Si aucune proposition n’apparaît
+
+1. Vérifie l’état de l’extension avec `gnome-extensions info ghosttype@local`. Si elle est introuvable après installation, ferme puis rouvre la session GNOME et active l’extension.
+2. Teste une amorce du tableau dans un document vierge de l’Éditeur de texte GNOME. Vérifie que GhostType est actif dans le menu du clavier de la barre supérieure.
+3. Consulte la ligne d’état. Le message « Moteur arrêté » permet d’identifier un problème du processus local. Utilise alors « Recharger le moteur ». « Champ exclu ou incompatible » invite à vérifier la liste d’exclusion et le type de champ. « Texte non actualisé par l’application » indique que le champ n’a pas transmis le texte à temps.
+4. Si le résultat varie d’une application à l’autre, [signale le cas](https://github.com/jude-bayiha/GhostType/issues/new/choose) avec la version de l’application et une phrase inventée. Les champs XWayland, certaines vues WebKitGTK et les méthodes de saisie autres que XKB peuvent ne pas fournir les informations attendues.
+
+Le moteur peut s’abstenir même dans un champ compatible. Une sélection active, un mot déjà complet ou un préfixe trop court peuvent suffire à empêcher une proposition.
+
+## Mettre à jour
+
+Télécharge le nouveau paquet dans un dossier vide. Depuis ce dossier, remplace l’extension installée avec la commande suivante.
+
+```sh
+gnome-extensions install --force ./ghosttype.shell-extension.zip
+```
+
+Ferme puis rouvre ta session et vérifie l’état de GhostType. Les paramètres GNOME sont conservés. Le menu « Recharger le moteur » ne recharge que le processus linguistique.
+
+<details>
+<summary>Option avancée pour passer de la version de développement 3.1 à la version 3.2 sans fermer la session</summary>
+
+Cette procédure est propre à la version 3.2. Elle suppose que GhostType est déjà actif et que les nouveaux fichiers sont installés. Vérifie la provenance du paquet avant d’exécuter du code dans la console GNOME.
+
+Ouvre la console Looking Glass avec Alt + F2, saisis `lg` et valide. Exécute la ligne suivante puis ferme la console avec Échap.
+
+```js
+await (await import(Main.extensionManager.lookup('ghosttype@local').dir.get_uri()+'/activer.js?v=5')).activer()
+```
+
+Le menu doit afficher « GhostType 3.2 ». « Recharger le moteur » seul actualise uniquement le processus linguistique. Le gestionnaire GNOME peut conserver le numéro de la version initiale jusqu’à la prochaine session. Les réglages sont conservés et les compteurs temporaires repartent de zéro.
+
+</details>
+
+## Désactiver ou désinstaller
+
+Pour une pause temporaire, utilise l’interrupteur du menu GhostType. Pour désactiver l’extension, exécute `gnome-extensions disable ghosttype@local`. Pour la désinstaller, utilise `gnome-extensions uninstall ghosttype@local`. Les expressions saisies manuellement dans les préférences peuvent persister après la désinstallation. Efface-les avant de retirer GhostType si tu souhaites les supprimer.
