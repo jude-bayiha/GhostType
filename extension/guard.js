@@ -1,0 +1,52 @@
+// GNOME indique des positions en points de code. Limiter la copie au voisinage
+// du curseur, même si le client fournit un document entier.
+export function snapshot(text,cursor,anchor) {
+    if (typeof text!=='string' || !text || cursor!==anchor || !Number.isInteger(cursor) ||
+        cursor<1 || cursor>text.length || text.length>262144) return null;
+    let offset=cursor;
+    if (/[\ud800-\udbff]/.test(text)) {
+        offset=0;
+        for(let i=0;i<cursor;i++) {
+            if (offset>=text.length) return null;
+            offset+=text.codePointAt(offset)>0xffff ? 2 : 1;
+        }
+    }
+    const right=text.slice(offset,offset+12);
+    if (right && !/^[\s.,!?;:…»”"’)}\]]/u.test(right)) return null;
+    const before=Array.from(text.slice(Math.max(0,offset-320),offset)).slice(-160).join('');
+    if (!/\S/u.test(before)) return null;
+    return {before,cursor,right,inline:!right || /^[\r\n]/u.test(right)};
+}
+
+export function contextTail(...values) {
+    return snapshot(...values)?.before??null;
+}
+
+export function matches(a,b) {
+    return !!a && !!b && a.cursor===b.cursor && a.before===b.before && a.right===b.right;
+}
+
+// Certaines interfaces renvoient d’abord l’état qui précède la frappe.
+export function reflectsKey(state,expected) {
+    if (!state) return false;
+    if (!expected) return true;
+    const typed=state.before.normalize('NFC').at(-1);
+    if (expected===' ') return /[ \u00a0\u202f]/u.test(typed);
+    return typed.toLowerCase()===expected.toLowerCase();
+}
+
+export function firstWord(text) {
+    return text.match(/^\s*\S+/u)?.[0] ?? text;
+}
+
+export function sameRect(a,b) {
+    return a?.x===b?.x && a?.y===b?.y && a?.width===b?.width && a?.height===b?.height;
+}
+
+export function shortcut(value, name, state) {
+    const mods = state & (1 | 4 | 8 | 64 | (7 << 26));
+    let mask = 0;
+    if (value.startsWith('<Alt>')) mask = 8;
+    else if (value.startsWith('<Control>')) mask = 4;
+    return mods === mask && value.split('>').at(-1) === name;
+}
