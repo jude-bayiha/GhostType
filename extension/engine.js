@@ -1,3 +1,4 @@
+import {Habits} from './habits.js';
 import {associations, FRAME_BONUS, playContext} from './semantics.js';
 import {analyse} from './french.js';
 import {shortlist, choose} from './ranking.js';
@@ -153,7 +154,7 @@ export class Engine {
         this.buckets={};
         this.starts={};
         this.ends={};
-        this.counts=new Map();
+        this.habits=new Habits();
         for (const [lang,list] of Object.entries(lists)) {
             const ranks=this.ranks[lang]=new Map();
             const buckets=this.buckets[lang]=new Map();
@@ -197,20 +198,21 @@ export class Engine {
     }
 
     // Seulement des suites de mots connus, jamais la ligne ou les frappes brutes.
-    learn(text) {
-        const end = key(text).match(/[\p{L}' -]{3,100}[ .,!?]$/u)?.[0];
-        if (!end || /[\d@:/_=]/u.test(text)) return false;
-        const seq = (end.match(words) ?? []).slice(-5);
-        let changed = false;
-        for (let n=2; n<=seq.length; n++) {
-            const tail = seq.slice(-n);
-            if (!tail.every(w => this.ranks.fr.has(w) || this.ranks.en.has(w))) break;
-            const phrase = tail.join(' ');
-            const next = Math.min(999, (this.counts.get(phrase) ?? 0) + 1);
-            this.counts.delete(phrase);
-            this.counts.set(phrase, next);
-            if (this.counts.size > 1500) this.counts.delete(this.counts.keys().next().value);
-            changed = true;
+    learn(text,scope=0) {
+        if (/[\d@:/_=\\#]/u.test(text)) return false;
+        const lower=key(text);
+        if (/\b(?:mot de passe|code secret|password|passphrase|secret|token|pin|api key)\b/u.test(lower)) return false;
+        const end=lower.match(/[\p{L}' -]{3,160}[ .,!?]$/u)?.[0];
+        if (!end) return false;
+        const seq=(end.match(words) ?? []).slice(-5);
+        let changed=false;
+        for (let n=2;n<=seq.length;n++) {
+            const tail=seq.slice(-n);
+            if (!tail.every(w=>this.ranks.fr.has(w) || this.ranks.en.has(w))) break;
+            const phrase=tail.join(' ');
+            if (phrase.length>100) break;
+            this.habits.add(scope,phrase);
+            changed=true;
         }
         return changed;
     }
@@ -220,14 +222,14 @@ export class Engine {
     }
 
     // La correction contient le mot à vérifier de nouveau au moment de valider.
-    predict(text, language='auto', custom=[], learn=false) {
-        return this._predict(text,language,custom,learn,false);
+    predict(text, language='auto', custom=[], learn=false, scope=0) {
+        return this._predict(text,language,custom,learn,false,scope);
     }
 
-    _predict(text,language,custom,learn,correctionOnly) {
+    _predict(text,language,custom,learn,correctionOnly,scope) {
         // Une seule espace laisse encore la possibilité de valider la correction.
         if (/\p{L} $/u.test(text)) {
-            const previous = this._predict(text.slice(0,-1),language,custom,learn,true);
+            const previous = this._predict(text.slice(0,-1),language,custom,learn,true,scope);
             if (previous?.replace)
                 return {...previous,insert:previous.insert+' ',replace:previous.replace+' '};
         }
@@ -303,8 +305,10 @@ export class Engine {
                 const flat=key(phrase);
                 for (const tail of tails) phraseMatch(phrase,flat,tail,100);
             }
-            if (learn) for (const [p,n] of this.counts) {
-                if (n>=2) for (const tail of tails) phraseMatch(p,p,tail,70+Math.log2(n));
+            if (learn) for (const tail of tails) {
+                const group=this.habits.matching(scope,tail);
+                if (group) for (const {phrase,count} of group)
+                    phraseMatch(phrase,phrase,tail,70+Math.log2(count));
             }
             for (const tail of tails) {
                 const group=phrases[primary].get(tail.slice(0,4));

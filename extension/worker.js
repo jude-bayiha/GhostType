@@ -20,7 +20,7 @@ while (true) {
     try {
         const req=JSON.parse(line);
         if (req.settings) settings=req.settings;
-        if (req.clear || (req.settings && !settings.learn)) engine.counts.clear();
+        if (req.clear || (req.settings && !settings.learn)) engine.habits.clear();
         if (req.learn && settings.learn) engine.learn(req.learn);
         const answer=req.text ? engine.predict(req.text,settings.lang,settings.phrases,settings.learn) : null;
         send({answer});
