@@ -25,7 +25,7 @@ sed -i '1i import {probe} from "./probe.js";' "$dest/extension.js"
 sed -i '/^    enable() {/a\        probe(this).catch(logError);' "$dest/extension.js"
 # Vérifier le vrai panneau de préférences dans le profil temporaire.
 sed -i '1i import GLib from "gi://GLib";' "$dest/prefs.js"
-sed -i '/^        settings.bind(.delay.,delay,.value./r tests/prefs-check.js' "$dest/prefs.js"
+sed -i '/^        const learning=toggle(memory/r tests/prefs-check.js' "$dest/prefs.js"
 if test -d "$accent"; then
     cp -r "$accent" "$XDG_DATA_HOME/gnome-shell/extensions/"
     export GT_ACCENT=yes

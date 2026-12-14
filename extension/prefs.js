@@ -37,7 +37,7 @@ export default class GhostPreferences extends ExtensionPreferences {
         toggle(core,'Activer GhostType','enabled');
         combo(core,'Langue','language',['Français prioritaire, anglais selon le contexte','Français','Anglais'],['auto','fr','en']);
         const adaptive=toggle(core,'Délai adaptatif','adaptive-delay');
-        adaptive.subtitle='15 ms pour une suite probable, 30 ms en général, 60 ms en cas d’ambiguïté.';
+        adaptive.subtitle='Suite confirmée sans attente supplémentaire. Sinon, 15, 30 ou 60 ms selon la confiance.';
         const delay = new Adw.SpinRow({title:'Délai fixe (ms)',
             adjustment:new Gtk.Adjustment({lower:15,upper:1200,step_increment:5,page_increment:100})});
         core.add(delay);
@@ -48,8 +48,8 @@ export default class GhostPreferences extends ExtensionPreferences {
         const keys = group('Raccourcis','Ils agissent uniquement quand une proposition est visible.');
         combo(keys,'Accepter la suite','accept',['Flèche droite ou Tab','Tabulation seule','Ctrl + Espace'],['Right','Tab','<Control>space']);
         combo(keys,'Accepter un mot','word',['Alt + →','Ctrl + →'],['<Alt>Right','<Control>Right']);
-        const memory = group('Habitudes','Après deux occurrences, des groupes de deux à cinq mots connus peuvent être proposés dans d’autres applications. Ils restent en mémoire jusqu’à la désactivation de cet apprentissage ou à la fin de la session.');
-        toggle(memory,'Apprendre pendant cette session','learn');
+        const memory = group('Habitudes','Activé par défaut. Après deux occurrences, des groupes de deux à cinq mots connus peuvent être proposés dans la même application. Cette mémoire locale est effacée à la désactivation ou en fin de session.');
+        const learning=toggle(memory,'Apprentissage local par application','learn');
         lines(group('Mes expressions','Une expression par ligne, à partir de deux mots. Ces expressions sont enregistrées dans tes réglages.'),'phrases');
         lines(group('Applications exclues','Un identifiant par ligne, par exemple org.gnome.TextEditor. Les champs signalés comme sensibles restent exclus.'),'excluded');
     }

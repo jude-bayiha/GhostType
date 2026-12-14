@@ -7,6 +7,7 @@ export async function probe(instance) {
     if (GLib.getenv('GT_TEST_SESSION') !== 'isolated') return;
 
     await wait(25); // Le test est injecté au début de enable().
+    if (!instance.learn) throw Error('Apprentissage inactif par défaut');
     if (instance.fixedDelay!==null) throw Error('Le délai adaptatif devrait être actif');
     const measure={};
     const update=instance._update.bind(instance);
@@ -135,8 +136,11 @@ export async function probe(instance) {
         if (!instance.prepared?.expected.before.endsWith('Je travaille act'))
             throw Error('Suite non préparée');
         await key('t'.charCodeAt(0));
+        // Sur un bureau chargé, GTK peut livrer l’événement après la
+        // libération de la touche. Mesurer la mise à jour elle-même.
+        for (let i=0;i<25 && !instance.from?.before.endsWith('Je travaille act');i++) await wait(10);
         if (instance.ghost!=='uellement' || !measure.synchronous || instance.stats.shown!==initial)
-            throw Error('Suite anticipée non réutilisée');
+            throw Error('Suite anticipée non réutilisée '+JSON.stringify({measure,initial,shown:instance.stats.shown,ghost:instance.ghost}));
         console.log('GT_PREPARED_OK',measure.elapsed);
     }
     await tab();
@@ -186,6 +190,25 @@ export async function probe(instance) {
         instance.cfg.set_boolean('adaptive-delay',true);
         await wait(550);
         if (instance.label.visible || instance.displayTimer) throw Error('Ancien aperçu non annulé');
+        // L’observation doit passer par une vraie frappe suivie d’un retour
+        // du champ, alors que le texte dépasse déjà 160 caractères.
+        await typeEnd('. nous aimons les chats',' ');
+        const scope=instance.applications.get('org.example.ghosttypetest');
+        const learned=()=>new Promise(resolve=>instance.engine.predict('nous aimons les c',
+            answer=>resolve(answer?.insert==='hats'),scope));
+        if (!scope || await learned()) throw Error('Apprentissage prématuré');
+        await typeEnd('. nous aimons les chats',' ');
+        if (!await learned()) throw Error('Groupe répété absent');
+        const menuItems=instance.indicator.menu._getMenuItems();
+        const learning=menuItems.find(item=>item.label?.text==='Apprentissage local par application');
+        if (!learning?.state) throw Error('Interrupteur inactif');
+        learning.toggle();
+        await wait(100);
+        if (instance.learn || instance.prepared) throw Error('Désactivation incomplète');
+        learning.toggle();
+        await wait(100);
+        if (!instance.learn || await learned()) throw Error('Habitude conservée après désactivation');
+        console.log('GT_LEARN_OK');
         GLib.file_set_contents(GLib.get_home_dir()+'/middle','ok');
         await wait(250);
         const before=instance.im.getSurroundingText()[0];

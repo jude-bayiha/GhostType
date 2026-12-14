@@ -35,7 +35,7 @@ export default class Demo extends Extension {
         await wait(1800);
         const gt=Main.extensionManager.lookup('ghosttype@local').stateObj;
         console.log("GT_LOAD result", gt.ready, gt.learn, JSON.stringify(Main.extensionManager._extensionOrder));
-        if(gt.ready && !gt.learn && Main.extensionManager._extensionOrder.filter(x=>x==='ghosttype@local').length===1)
+        if(gt.ready && gt.learn && Main.extensionManager._extensionOrder.filter(x=>x==='ghosttype@local').length===1)
             GLib.file_set_contents(GLib.get_home_dir()+'/done','ok');
     }
 }

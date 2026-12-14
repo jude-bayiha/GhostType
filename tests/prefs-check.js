@@ -1,5 +1,10 @@
 // Inséré uniquement dans la copie de prefs.js du bureau de test.
 {
+    if (!learning.active) throw Error('Apprentissage inactif par défaut');
+    for (const mode of [false,true]) {
+        learning.active=mode;
+        if (settings.get_boolean('learn')!==mode) throw Error('Réglage apprentissage non transmis');
+    }
     const initial=adaptive.active;
     const duration=delay.value;
     for (const mode of [true,false,true]) {

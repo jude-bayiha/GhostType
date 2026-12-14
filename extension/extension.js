@@ -53,6 +53,11 @@ export default class GhostType extends Extension {
             updateStats();
         });
         menu.addAction('Préférences…', () => this.openPreferences());
+        const learning=new PopupMenu.PopupSwitchMenuItem('Apprentissage local par application',false);
+        learning.connect('toggled',(_,v)=>{
+            if (v!==this.learn) this.cfg.set_boolean('learn',v);
+        });
+        menu.addMenuItem(learning);
         menu.addAction('Effacer les habitudes apprises', () => this._forget());
         menu.addAction('Recharger le moteur', () => this._start());
         Main.panel.addToStatusArea(this.uuid, this.indicator);
@@ -71,6 +76,7 @@ export default class GhostType extends Extension {
             this.fixedDelay = this.cfg.get_boolean('adaptive-delay') ? null : this.cfg.get_int('delay');
             this.icon.icon_name = this.enabled ? 'input-keyboard-symbolic' : 'media-playback-pause-symbolic';
             toggle.setToggleState(this.enabled);
+            learning.setToggleState(this.learn);
             this._configure();
         };
         sync();
@@ -126,7 +132,6 @@ export default class GhostType extends Extension {
         this._cancel();
         this.applications.clear();
         this.engine?.clear();
-        this._cancel();
     }
 
     _eligible() {
