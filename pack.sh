@@ -1,0 +1,23 @@
+#!/bin/bash
+set -eu
+cd "$(dirname "$0")"
+glib-compile-schemas --strict --dry-run extension/schemas
+gjs -m tests/engine.js
+gjs -m tests/feedback.js
+gjs -m tests/quality.js
+timeout 15 gjs -m tests/client.js
+timeout 15 gjs -m tests/transport.js
+out="$PWD/ghosttype@local.shell-extension.zip"
+temp=$(mktemp -d)
+trap 'rm -rf -- "$temp"' EXIT
+(cd extension && zip -Xq "$temp/extension.zip" *.js *.json *.txt schemas/*.xml)
+zip -Xq "$temp/extension.zip" LICENSE
+unzip -tq "$temp/extension.zip"
+# Sources partageables sans sauvegardes locales, journaux ni réglages.
+zip -Xq "$temp/sources.zip" .gitignore LICENSE README.md CONTRIBUTING.md MESURES.md pack.sh \
+    docs/*.md docs/ghosttype.png .github/workflows/*.yml .github/ISSUE_TEMPLATE/*.md .github/PULL_REQUEST_TEMPLATE.md \
+    extension/*.{js,json,txt} extension/schemas/*.xml \
+    tools/*.py tests/*.{js,sh,py} tests/pipe/*.js
+unzip -tq "$temp/sources.zip"
+mv "$temp/sources.zip" "$PWD/GhostType-sources.zip"
+mv "$temp/extension.zip" "$out"
