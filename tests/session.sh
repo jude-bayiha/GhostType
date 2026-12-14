@@ -59,7 +59,7 @@ case "$GT_TOOLKIT" in
 esac
 WAYLAND_DEBUG="${GT_TRACE:-}" "${app[@]}" >"$HOME/field" 2>&1 &
 field=$!
-for i in {1..330}; do [[ -f "$HOME/done" || -f "$HOME/unsupported" ]] && break; sleep 0.1; done
+for i in {1..390}; do [[ -f "$HOME/done" || -f "$HOME/unsupported" ]] && break; sleep 0.1; done
 cat "$HOME/field"
 if [[ -f "$HOME/unsupported" ]]; then
     grep -F 'GT_FIELD je voulais te dem' "$HOME/field"
@@ -68,6 +68,9 @@ if [[ -f "$HOME/unsupported" ]]; then
 fi
 test -f "$HOME/done"
 if [[ $GT_TOOLKIT != webkit ]]; then grep -F 'Un problème. Un probleme. Je travaille actuellement' "$HOME/field"; fi
+if [[ $GT_TOOLKIT == gtk3 || $GT_TOOLKIT == gtk4 ]]; then
+    grep -F 'Un billet de train. Je veux jouer au pia. Je veux jouer du piano' "$HOME/field" >/dev/null
+fi
 kill "$field" || true
 if [[ ${GT_ACCENT:-} == yes ]]; then gnome-extensions info accent-hold@griffit.gmail.com | grep ACTIVE; fi
 gnome-extensions prefs ghosttype@local

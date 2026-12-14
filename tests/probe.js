@@ -138,6 +138,25 @@ export async function probe(instance) {
         if (counts.accepted!==5 || counts.escaped!==1 || counts.completed!==4 ||
             counts.shown<6 || counts.saved<=0) throw Error('Compteurs incorrects '+JSON.stringify(counts));
         console.log('GT_STATS',JSON.stringify(counts));
+        await typeEnd('. Un billet de tr','a');
+        if (instance.ghost!=='in') throw Error('Contexte de voyage perdu');
+        await tab();
+        await wait(250);
+        if (!instance.im.getSurroundingText()[0].endsWith('Un billet de train'))
+            throw Error('Erreur de validation sémantique');
+        await typeEnd('. Je veux jouer au pi','a');
+        if (instance.replace!=='au pia' || instance.ghost!=='du piano')
+            throw Error('Correction de groupe absente');
+        await send(1,Clutter.KeyState.PRESSED);
+        await send(1,Clutter.KeyState.RELEASED);
+        if (!instance.im.getSurroundingText()[0].endsWith('jouer au pia'))
+            throw Error('Le refus a modifié le complément');
+        await typeEnd('. Je veux jouer au pi','a');
+        await tab();
+        await wait(300);
+        if (!instance.im.getSurroundingText()[0].endsWith('jouer du piano'))
+            throw Error('Le groupe corrigé est incorrect');
+        console.log('GT_SEMANTICS_OK');
         await typeEnd('. Le problème act','u');
         if (instance.ghost!=='el') throw Error('Aperçu standard absent');
         verify('normal',30);
