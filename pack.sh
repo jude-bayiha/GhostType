@@ -9,6 +9,7 @@ gjs -m tests/anticipation.js
 gjs -m tests/habits.js
 gjs -m tests/feedback.js
 gjs -m tests/quality.js
+gjs -m tests/quality.js extension tests/messages.json
 timeout 15 gjs -m tests/client.js
 timeout 15 gjs -m tests/transport.js
 out="$PWD/ghosttype@local.shell-extension.zip"
@@ -21,7 +22,7 @@ unzip -tq "$temp/extension.zip"
 zip -Xq "$temp/sources.zip" .gitignore LICENSE README.md CONTRIBUTING.md MESURES.md pack.sh \
     docs/*.md docs/ghosttype.png .github/workflows/*.yml .github/ISSUE_TEMPLATE/*.md .github/PULL_REQUEST_TEMPLATE.md \
     extension/*.{js,json,txt} extension/schemas/*.xml \
-    tools/*.{py,js} tests/*.{js,sh,py} tests/pipe/*.js
+    tools/*.{py,js} tests/*.{js,sh,py,json} tests/pipe/*.js
 unzip -tq "$temp/sources.zip"
 mv "$temp/sources.zip" "$PWD/GhostType-sources.zip"
 mv "$temp/extension.zip" "$out"
