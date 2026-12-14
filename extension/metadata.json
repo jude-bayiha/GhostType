@@ -1,10 +1,10 @@
 {
   "uuid": "ghosttype@local",
   "name": "GhostType",
-  "description": "Autocomplétion contextuelle hors ligne et corrections sur validation en français et en anglais.",
+  "description": "Autocomplétion hors ligne en français et en anglais. Apprentissage local par application activé par défaut et corrections sur validation.",
   "url": "https://github.com/jude-bayiha/GhostType",
   "shell-version": ["51"],
   "settings-schema": "org.gnome.shell.extensions.ghosttype",
-  "version": 6,
-  "version-name": "4.0"
+  "version": 7,
+  "version-name": "4.3"
 }

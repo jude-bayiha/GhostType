@@ -19,7 +19,7 @@ const take = new Set(['Right', 'Tab', '<Alt>Right', '<Control>Right', '<Control>
 
 export default class GhostType extends Extension {
     enable() {
-        this.revision = 6;
+        this.revision = 7;
         this.cfg = this.getSettings();
         this.engine = null;
         this.timer = 0;
@@ -35,7 +35,7 @@ export default class GhostType extends Extension {
         const menu = this.indicator.menu;
         const toggle = new PopupMenu.PopupSwitchMenuItem('GhostType', false);
         menu.addMenuItem(toggle);
-        this.status = new PopupMenu.PopupMenuItem('GhostType 4.0 · En attente de saisie', {reactive:false});
+        this.status = new PopupMenu.PopupMenuItem('GhostType 4.3 · En attente de saisie', {reactive:false});
         menu.addMenuItem(this.status);
         toggle.connect('toggled', (_,v) => this.cfg.set_boolean('enabled', v));
         const session=new PopupMenu.PopupSubMenuMenuItem('Statistiques de la session');
@@ -124,7 +124,7 @@ export default class GhostType extends Extension {
     }
 
     _status(message) {
-        const title = 'GhostType 4.0 · ' + message;
+        const title = 'GhostType 4.3 · ' + message;
         if (this.status.label.text !== title) this.status.label.text = title;
     }
 

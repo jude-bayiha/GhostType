@@ -19,8 +19,10 @@ mkdir -m 700 "$XDG_RUNTIME_DIR"
 extensions="$XDG_DATA_HOME/gnome-shell/extensions"
 mkdir -p "$extensions/demo@local"
 mkdir "$HOME/ghosttype@local"
-export GT_UPGRADE="${1:-32}"
-if [[ $GT_UPGRADE == 32 ]]; then
+export GT_UPGRADE="${1:-40}"
+if [[ $GT_UPGRADE == 40 ]]; then
+    git archive v4.0:extension | tar -xf - -C "$HOME/ghosttype@local"
+elif [[ $GT_UPGRADE == 32 ]]; then
     git archive v3.2:extension | tar -xf - -C "$HOME/ghosttype@local"
 else
     unzip -q .build/v1.zip -d "$HOME/ghosttype@local"
@@ -54,10 +56,10 @@ export default class Demo extends Extension {
         const run=new (async function(){}).constructor('Main','Gio','global',parts.join(';'));
         for(let i=0;i<2;i++)console.log('GT_LOAD',await run(Main,Gio,global));
         const e=Main.extensionManager.lookup('ghosttype@local');
-        const from32=GLib.getenv('GT_UPGRADE')==='32';
-        if (from32) await e.stateObj.loading;
+        const previous={'32':5,'40':6}[GLib.getenv('GT_UPGRADE')];
+        if (previous) await e.stateObj.loading;
         else await wait(1800);
-        if (!e.stateObj.ready || (from32 ? e.stateObj.revision!==5 : !!e.stateObj.revision))
+        if (!e.stateObj.ready || (previous ? e.stateObj.revision!==previous : !!e.stateObj.revision))
             throw Error('Version de départ incorrecte');
         const upgrade=async (dir,query)=>{
             const next=Gio.File.new_for_path(GLib.get_home_dir()+'/'+dir);
@@ -76,7 +78,7 @@ export default class Demo extends Extension {
                     temp.move(target.get_child(name),Gio.FileCopyFlags.OVERWRITE,null,null);
                 }
             }
-            if (dir==='next' && from32) {
+            if (dir==='next' && previous) {
                 // Redémarrer le processus en gardant le client déjà chargé par GNOME.
                 const home=GLib.get_home_dir();
                 GLib.file_set_contents(home+'/installed','ok');
@@ -84,8 +86,8 @@ export default class Demo extends Extension {
                     await wait(100);
                 const cached=Main.extensionManager.lookup('ghosttype@local').stateObj;
                 await cached.loading;
-                const oldUI=await new Promise(resolve=>cached.engine.predict('Un billet de tr',resolve));
-                if (oldUI?.insert!=='ain') throw Error('Le processus 4.0 n’a pas démarré');
+                const oldUI=await new Promise(resolve=>cached.engine.predict('Peux-tu changer la photo de ton pr',resolve));
+                if (oldUI?.insert!=='ofil') throw Error('Le processus 4.3 n’a pas démarré');
                 console.log('GT_LOAD cached',cached.revision,oldUI.insert);
             }
             const reload="await (await import(Main.extensionManager.lookup('ghosttype@local').dir.get_uri()+'/activer.js"+query+"')).activer()";
@@ -95,17 +97,21 @@ export default class Demo extends Extension {
         if (GLib.getenv('GT_UPGRADE')==='2') await upgrade('v2','');
         if (GLib.getenv('GT_UPGRADE')==='3') await upgrade('v3','?v=3');
         if (GLib.getenv('GT_UPGRADE')==='31') await upgrade('v31','?v=4');
-        await upgrade('next','?v=6');
+        await upgrade('next','?v=7');
         const gt=Main.extensionManager.lookup('ghosttype@local').stateObj;
         console.log("GT_LOAD result", gt.ready, gt.learn, JSON.stringify(Main.extensionManager._extensionOrder));
         const prediction=await new Promise(resolve=>gt.engine.predict('Je travaille ac',resolve));
         const train=await new Promise(resolve=>gt.engine.predict('Un billet de tr',resolve));
-        if(gt.revision===6 && train?.insert==='ain' && gt.fixedDelay===null && prediction?.confidence==='high' && prediction?.insert==='tuellement' && gt.ready && !gt.learn && Main.extensionManager._extensionOrder.filter(x=>x==='ghosttype@local').length===1)
+        const expectedLearn=GLib.getenv('GT_OPT_OUT')!=='yes';
+        if(gt.revision===7 && train?.insert==='ain' && gt.fixedDelay===null && prediction?.confidence==='high' && prediction?.insert==='tuellement' && gt.ready && gt.learn===expectedLearn && Main.extensionManager._extensionOrder.filter(x=>x==='ghosttype@local').length===1)
             GLib.file_set_contents(GLib.get_home_dir()+'/done','ok');
     }
 }
 JS
 dbus-run-session -- bash -eu <<'SESSION'
+if [[ ${GT_OPT_OUT:-} == yes ]]; then
+    gsettings --schemadir "$HOME/ghosttype@local/schemas" set org.gnome.shell.extensions.ghosttype learn false
+fi
 gsettings set org.gnome.shell welcome-dialog-last-shown-version "99.0"
 gsettings set org.gnome.shell enabled-extensions "['accent-hold@griffit.gmail.com','demo@local']"
 gsettings set org.gnome.desktop.input-sources sources "[('xkb','us')]"
