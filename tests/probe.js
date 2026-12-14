@@ -13,13 +13,15 @@ export async function probe(instance) {
     instance._update=()=>{
         const previous=instance.pending?.latest;
         const start=GLib.get_monotonic_time();
-        update();
+        measure.duringUpdate=start;
+        try { update(); } finally { measure.duringUpdate=0; }
         if (instance.pending?.latest && previous!==instance.pending.latest) measure.start=start;
     };
     const show=instance._show.bind(instance);
     let lagged=false;
     instance._show=(result,previousRect)=>{
-        measure.elapsed=(GLib.get_monotonic_time()-measure.start)/1000;
+        measure.synchronous=!!measure.duringUpdate;
+        measure.elapsed=(GLib.get_monotonic_time()-(measure.duringUpdate || measure.start))/1000;
         measure.confidence=result.confidence;
         if (previousRect && instance.from.before==='je voulais te demander' && !lagged) {
             // Simuler une position de curseur transmise après le texte dans
@@ -128,6 +130,15 @@ export async function probe(instance) {
     await typeEnd('. Je travaille a','c');
     if (instance.ghost!=='tuellement') throw Error('Aperçu trop tardif');
     verify('high',15);
+    if (['gtk3','gtk4'].includes(GLib.getenv('GT_TOOLKIT'))) {
+        const initial=instance.stats.shown;
+        if (!instance.prepared?.expected.before.endsWith('Je travaille act'))
+            throw Error('Suite non préparée');
+        await key('t'.charCodeAt(0));
+        if (instance.ghost!=='uellement' || !measure.synchronous || instance.stats.shown!==initial)
+            throw Error('Suite anticipée non réutilisée');
+        console.log('GT_PREPARED_OK',measure.elapsed);
+    }
     await tab();
     await wait(250);
     if (!instance.im.getSurroundingText()[0].endsWith('Je travaille actuellement')) throw Error('Mauvaise suite après ac');
@@ -170,6 +181,7 @@ export async function probe(instance) {
         await wait(550);
         if (instance.ghost!=='tuellement') throw Error('Délai fixe interrompu');
         verify('high',750);
+        if (instance.prepared) throw Error('Anticipation malgré un délai fixe');
         await typeEnd('. Je travaille a','c');
         instance.cfg.set_boolean('adaptive-delay',true);
         await wait(550);

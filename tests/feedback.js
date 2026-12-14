@@ -14,7 +14,8 @@ for (const [text,delay] of [
     check(displayDelay(result.confidence,false),delay);
     check(displayDelay(result.confidence,false,950),950);
 }
-check(displayDelay('low',true),15);
+check(displayDelay('low',true),0);
+check(displayDelay('high',true,90),90);
 check(displayDelay(undefined,false),30);
 check(remainingDelay(15,16000),0);
 check(remainingDelay(30,2350),28);

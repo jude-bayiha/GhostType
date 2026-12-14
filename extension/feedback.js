@@ -2,7 +2,8 @@
 // Une autre proposition commençant par la même lettre est évaluée à nouveau.
 export function displayDelay(confidence,continued,fixed=null) {
     if (fixed!==null) return fixed;
-    if (continued || confidence==='high') return 15;
+    if (continued) return 0;
+    if (confidence==='high') return 15;
     return confidence==='low' ? 60 : 30;
 }
 
