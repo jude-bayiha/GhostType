@@ -1,10 +1,7 @@
-import GLib from 'gi://GLib';
-import {Engine, firstWord} from '../extension/engine.js';
+import {model as loadModel} from './model.js';
+import {firstWord} from '../extension/engine.js';
 import {contextTail,snapshot,matches,reflectsKey,shortcut} from '../extension/guard.js';
-const load = lang=>new TextDecoder().decode(GLib.file_get_contents('extension/'+lang+'.txt')[1]).trim().split('\n');
-const contexts = lang => JSON.parse(new TextDecoder().decode(
-    GLib.file_get_contents('extension/'+lang+'-context.json')[1]));
-const model = new Engine({fr:load('fr'),en:load('en')},{fr:contexts('fr'),en:contexts('en')},JSON.parse(new TextDecoder().decode(GLib.file_get_contents('extension/fr-morph.json')[1])));
+const model=await loadModel('extension');
 function check(value, expected) {
     if(value!==expected) throw Error(JSON.stringify([value, expected]));
 }

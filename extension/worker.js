@@ -7,12 +7,7 @@ import {Engine} from './engine.js';
 
 const dir=Gio.File.new_for_uri(import.meta.url).get_parent();
 const read=name=>new TextDecoder().decode(GLib.file_get_contents(dir.get_child(name).get_path())[1]);
-const lex={}, contexts={};
-for (const lang of ['fr','en']) {
-    lex[lang]=read(lang+'.txt').trim().split('\n');
-    contexts[lang]=JSON.parse(read(lang+'-context.json'));
-}
-const engine=new Engine(lex,contexts,JSON.parse(read('fr-morph.json')));
+const engine=Engine.load(read);
 const input=new Gio.DataInputStream({base_stream:new GioUnix.InputStream({fd:0})});
 const output=new GioUnix.OutputStream({fd:1});
 const encoder=new TextEncoder();
