@@ -1,0 +1,10 @@
+{
+  "uuid": "ghosttype@local",
+  "name": "GhostType",
+  "description": "Suggestions locales de mots et d’expressions en français et en anglais.",
+  "url": "https://github.com/jude-bayiha/GhostType",
+  "shell-version": ["51"],
+  "settings-schema": "org.gnome.shell.extensions.ghosttype",
+  "version": 5,
+  "version-name": "3.2"
+}
