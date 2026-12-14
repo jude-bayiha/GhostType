@@ -2,14 +2,17 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 base="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions"
-export HOME=$(mktemp -d)
+HOME=$(mktemp -d)
+export HOME
 cleanup_test_home() {
-    # Le portail peut encore démonter son volume temporaire après la fin du bus.
+    # Le portail et le cache Mesa peuvent encore terminer leurs écritures.
     for i in {1..30}; do
-        if ! mountpoint -q "$HOME/run/doc"; then break; fi
+        if ! mountpoint -q "$HOME/run/doc" &&
+            rm -rf --one-file-system -- "$HOME" 2>/dev/null; then return 0; fi
         sleep 0.1
     done
-    rm -rf --one-file-system -- "$HOME"
+    echo "Impossible de supprimer le profil temporaire $HOME" >&2
+    return 1
 }
 trap cleanup_test_home EXIT
 export XDG_RUNTIME_DIR="$HOME/run" XDG_DATA_HOME="$HOME/data" XDG_CONFIG_HOME="$HOME/config" XDG_CACHE_HOME="$HOME/cache" XDG_STATE_HOME="$HOME/state" XDG_SESSION_TYPE=wayland
