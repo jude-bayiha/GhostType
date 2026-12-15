@@ -88,20 +88,28 @@ gnome-extensions install --force ./ghosttype.shell-extension.zip
 Ferme puis rouvre ta session et vérifie l’état de GhostType. Les paramètres GNOME sont conservés. Le menu « Recharger le moteur » ne recharge que le processus linguistique.
 
 <details>
-<summary>Option avancée pour passer à la version 4.3 sans fermer la session</summary>
+<summary>Option avancée pour passer à la version 4.4 sans fermer la session</summary>
 
-Cette procédure est propre à la version 4.3. Elle suppose que GhostType est déjà actif et que les nouveaux fichiers sont installés. Vérifie la provenance du paquet avant d’exécuter du code dans la console GNOME.
+Cette procédure est propre à la version 4.4. Elle suppose que GhostType est déjà actif et que les nouveaux fichiers sont installés. Vérifie la provenance du paquet avant d’exécuter du code dans la console GNOME.
 
 Ouvre la console Looking Glass avec Alt + F2, saisis `lg` et valide. Exécute la ligne suivante puis ferme la console avec Échap.
 
 ```js
-await (await import(Main.extensionManager.lookup('ghosttype@local').dir.get_uri()+'/activer.js?v=7')).activer()
+await (await import(Main.extensionManager.lookup('ghosttype@local').dir.get_uri()+'/activer.js?v=8')).activer()
 ```
 
-Le menu doit afficher « GhostType 4.3 ». « Recharger le moteur » seul actualise uniquement le processus linguistique. Un ancien client recharge le classement, mais l’anticipation et l’apprentissage par application exigent la nouvelle interface. Le gestionnaire GNOME peut conserver le numéro de la version initiale jusqu’à la prochaine session. Les réglages sont conservés et les compteurs temporaires repartent de zéro.
+Le menu doit afficher « GhostType 4.4 ». « Recharger le moteur » seul actualise uniquement le processus linguistique. Un ancien client recharge le classement, mais l’anticipation et l’apprentissage par application exigent la nouvelle interface. Le gestionnaire GNOME peut conserver le numéro de la version initiale jusqu’à la prochaine session. Les réglages sont conservés et les compteurs temporaires repartent de zéro.
 
 </details>
 
 ## Désactiver ou désinstaller
 
 Pour une pause temporaire, utilise l’interrupteur du menu GhostType. Pour désactiver l’extension, exécute `gnome-extensions disable ghosttype@local`. Pour la désinstaller, utilise `gnome-extensions uninstall ghosttype@local`. Les expressions saisies manuellement dans les préférences peuvent persister après la désinstallation. Efface-les avant de retirer GhostType si tu souhaites les supprimer.
+
+## Accents et menus concurrents
+
+GhostType propose des corrections comme « Je vais a » → « Je vais à », « Je dois ecri » → « Je dois écrire » ou « À l’ecol » → « À l’école ». Valide avec Tab ou →. Échap ou la poursuite de la saisie laisse le texte d’origine intact. Le contexte reste ambigu pour certains homographes.
+
+Avec Accent Hold 2.10 en mode « même touche », tu peux activer « Valider la variante avec une autre touche » dans les préférences de GhostType. Maintiens E puis relâche. E ou les flèches déplacent la sélection. W, A ou Maj la valident sans être écrites. Échap annule. Le réglage est désactivé par défaut et ne modifie aucun fichier d’Accent Hold. Il utilise les fonctions internes de son menu d’appui prolongé. Une mise à jour d’Accent Hold peut en changer le comportement.
+
+Dans les éditeurs Electron, le moteur réessaie de lire le texte du champ pendant 180 ms après une frappe si la première mise à jour manque. La ligne d’état du menu distingue un texte non actualisé d’une absence de suggestion. GhostType ne reconstitue jamais le texte à partir de l’historique des touches.

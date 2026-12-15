@@ -23,7 +23,9 @@ extensions="$XDG_DATA_HOME/gnome-shell/extensions"
 mkdir -p "$extensions/demo@local"
 mkdir "$HOME/ghosttype@local"
 export GT_UPGRADE="${1:-40}"
-if [[ $GT_UPGRADE == 40 ]]; then
+if [[ $GT_UPGRADE == 43 ]]; then
+    git archive v4.3:extension | tar -xf - -C "$HOME/ghosttype@local"
+elif [[ $GT_UPGRADE == 40 ]]; then
     git archive v4.0:extension | tar -xf - -C "$HOME/ghosttype@local"
 elif [[ $GT_UPGRADE == 32 ]]; then
     git archive v3.2:extension | tar -xf - -C "$HOME/ghosttype@local"
@@ -59,7 +61,7 @@ export default class Demo extends Extension {
         const run=new (async function(){}).constructor('Main','Gio','global',parts.join(';'));
         for(let i=0;i<2;i++)console.log('GT_LOAD',await run(Main,Gio,global));
         const e=Main.extensionManager.lookup('ghosttype@local');
-        const previous={'32':5,'40':6}[GLib.getenv('GT_UPGRADE')];
+        const previous={'32':5,'40':6,'43':7}[GLib.getenv('GT_UPGRADE')];
         if (previous) await e.stateObj.loading;
         else await wait(1800);
         if (!e.stateObj.ready || (previous ? e.stateObj.revision!==previous : !!e.stateObj.revision))
@@ -90,7 +92,7 @@ export default class Demo extends Extension {
                 const cached=Main.extensionManager.lookup('ghosttype@local').stateObj;
                 await cached.loading;
                 const oldUI=await new Promise(resolve=>cached.engine.predict('Peux-tu changer la photo de ton pr',resolve));
-                if (oldUI?.insert!=='ofil') throw Error('Le processus 4.3 n’a pas démarré');
+                if (oldUI?.insert!=='ofil') throw Error('Le nouveau processus n’a pas démarré');
                 console.log('GT_LOAD cached',cached.revision,oldUI.insert);
             }
             const reload="await (await import(Main.extensionManager.lookup('ghosttype@local').dir.get_uri()+'/activer.js"+query+"')).activer()";
@@ -100,13 +102,13 @@ export default class Demo extends Extension {
         if (GLib.getenv('GT_UPGRADE')==='2') await upgrade('v2','');
         if (GLib.getenv('GT_UPGRADE')==='3') await upgrade('v3','?v=3');
         if (GLib.getenv('GT_UPGRADE')==='31') await upgrade('v31','?v=4');
-        await upgrade('next','?v=7');
+        await upgrade('next','?v=8');
         const gt=Main.extensionManager.lookup('ghosttype@local').stateObj;
         console.log("GT_LOAD result", gt.ready, gt.learn, JSON.stringify(Main.extensionManager._extensionOrder));
         const prediction=await new Promise(resolve=>gt.engine.predict('Je travaille ac',resolve));
         const train=await new Promise(resolve=>gt.engine.predict('Un billet de tr',resolve));
         const expectedLearn=GLib.getenv('GT_OPT_OUT')!=='yes';
-        if(gt.revision===7 && train?.insert==='ain' && gt.fixedDelay===null && prediction?.confidence==='high' && prediction?.insert==='tuellement' && gt.ready && gt.learn===expectedLearn && Main.extensionManager._extensionOrder.filter(x=>x==='ghosttype@local').length===1)
+        if(gt.revision===8 && train?.insert==='ain' && gt.fixedDelay===null && prediction?.confidence==='high' && prediction?.insert==='tuellement' && gt.ready && gt.learn===expectedLearn && Main.extensionManager._extensionOrder.filter(x=>x==='ghosttype@local').length===1)
             GLib.file_set_contents(GLib.get_home_dir()+'/done','ok');
     }
 }
