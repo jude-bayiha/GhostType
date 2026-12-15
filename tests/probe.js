@@ -230,6 +230,25 @@ export async function probe(instance) {
         await wait(100);
         if (!instance.learn || await learned()) throw Error('Habitude conservée après désactivation');
         console.log('GT_LEARN_OK');
+        if (toolkit==='gtk4') {
+            instance.cfg.set_boolean('persist',true);
+            await wait(100);
+            for (let i=0;i<2;i++) await typeEnd('. nous aimons les chats',' ');
+            const stable=instance.applications.get('org.example.ghosttypetest');
+            if (!/^[a-f0-9]{64}$/.test(stable)) throw Error('Empreinte absente');
+            const path=GLib.get_user_state_dir()+'/ghosttype/habits.json';
+            if (!GLib.file_test(path,GLib.FileTest.IS_REGULAR)) throw Error('Aucune sauvegarde');
+            instance._start();
+            await instance.loading;
+            const restored=()=>new Promise(resolve=>instance.engine.predict('nous aimons les c',
+                answer=>resolve(answer?.insert==='hats'),stable));
+            if (!await restored()) throw Error('Échec de la restauration');
+            instance._forget();
+            if (await restored() || GLib.file_test(path,GLib.FileTest.EXISTS))
+                throw Error('Effacement incomplet');
+            instance.cfg.set_boolean('persist',false);
+            console.log('GT_STORAGE_OK');
+        }
         if (GLib.getenv('GT_ACCENT')==='yes') {
             const hold=Main.extensionManager.lookup('accent-hold@griffit.gmail.com').stateObj._pressHold;
             for (const [nav,confirm] of [[18,17],[106,30]]) {
