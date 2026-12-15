@@ -19,8 +19,8 @@ export class Client {
             this.output=this.child.get_stdin_pipe();
             GLibUnix.set_fd_nonblocking(fd,true);
             GLibUnix.set_fd_nonblocking(this.output.get_fd(),true);
-            // Le processus reste propriétaire du descripteur. Un seul écouteur
-            // pour sa durée de vie, même si une ligne arrive en plusieurs fois.
+            // The process owns the descriptor. Keep one listener for its lifetime, even when a
+            // line arrives in chunks.
             this.input=GLib.IOChannel.unix_new(fd);
             this.input.set_line_term('\n',1);
             const conditions=GLib.IOCondition.IN | GLib.IOCondition.HUP | GLib.IOCondition.ERR;
@@ -94,8 +94,8 @@ export class Client {
         this.inFlight=null;
     }
 
-    // Une seule requête en vol. Pendant un pic de saisie, seule la dernière
-    // prédiction en attente reste utile. Les changements de réglages sont conservés.
+    // Allow one request in flight. During rapid typing, keep only the latest pending prediction
+    // and preserve all settings changes.
     _flush() {
         if (!this.ready || this.busy || this.writing || !Object.keys(this.queue).length) return;
         this.busy=true;
@@ -112,7 +112,7 @@ export class Client {
                 if (!e.matches(Gio.IOErrorEnum,Gio.IOErrorEnum.WOULD_BLOCK)) throw e;
             }
             if (sent===bytes.length) return;
-            // Les expressions personnalisées peuvent dépasser la taille du tube.
+            // Custom phrases can exceed the pipe capacity.
             this.writing=true;
             this.output.write_all_async(bytes.subarray(sent),GLib.PRIORITY_DEFAULT,this.cancel,(stream,res)=>{
                 try {

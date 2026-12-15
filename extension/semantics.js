@@ -16,9 +16,8 @@ for (const prep of ['au','du']) {
     incompatible.set(prep,alternatives);
 }
 
-// Seul un complément direct de « jouer » autorise la correction du groupe.
-// La casse, la ponctuation et les espaces de la saisie sont vérifiés avant
-// toute proposition de remplacement. La validation reste explicite.
+// Only direct complements of “jouer” allow phrase corrections. Check case, punctuation, and
+// spacing before proposing a replacement. Always require confirmation.
 export function playContext(ctx,raw,line) {
     const prep=ctx.at(-1);
     if ((prep!=='au' && prep!=='du') || !verbs.has(ctx.at(-2))) return null;
@@ -33,9 +32,8 @@ export function playContext(ctx,raw,line) {
     return {blocked,correction};
 }
 
-// Relations éditoriales pour les constructions rares ou ambiguës. Le mot
-// indicateur peut être séparé de la construction par plusieurs mots.
-// Chaque ligne associe des indices, une fin de contexte et des noms possibles.
+// Handwritten rules for rare or ambiguous constructions. Several words may separate the cue and
+// the construction. Each row lists cues, a context ending, and candidate nouns.
 const frames = {
     fr: [
         ['billet billets ticket tickets', 'de', 'train bus métro concert spectacle cinéma transport'],
@@ -69,8 +67,8 @@ const frames = {
     ],
 };
 
-// Le corpus ne peut pas à lui seul lever les restrictions imposées aux
-// amorces très courtes. Une construction précise peut le faire.
+// Only a specific construction can relax the restrictions on very short prefixes. Corpus evidence
+// alone is insufficient.
 export const FRAME_BONUS=13;
 const byCue = {};
 for (const [lang,rows] of Object.entries(frames)) {
@@ -83,8 +81,8 @@ for (const [lang,rows] of Object.entries(frames)) {
     }
 }
 
-// Renforcer uniquement les candidats de la langue dominante. Les associations
-// de corpus sont stockées en dixièmes de point et ne contiennent aucune phrase.
+// Boost candidates only in the dominant language. Corpus associations use tenths of a point and
+// contain no sentences.
 export function associations(data,lang,ctx,elision,prefix,blocked) {
     if (!data || !ctx.length || !prefix.length) return null;
     const index=byCue[lang];
@@ -107,8 +105,7 @@ export function associations(data,lang,ctx,elision,prefix,blocked) {
                 for (const word of choices) {
                     if (!word.startsWith(prefix)) continue;
                     weights ??= new Map();
-                    // Le premier choix est la suite privilégiée de cette
-                    // construction. Deux indices concordants ne se cumulent pas.
+                    // The first choice is the preferred continuation. Matching cues do not stack.
                     const bonus=FRAME_BONUS+(word===choices[0] ? 2 : 0);
                     weights.set(word,Math.max(weights.get(word)??0,bonus));
                 }

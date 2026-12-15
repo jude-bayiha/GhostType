@@ -1,4 +1,4 @@
-// Les codes courts sont produits par tools/morphology.py à partir du lexique.
+// tools/morphology.py generates the short codes from the lexicon.
 const people = new Map([['je',1],['tu',2],['il',3],['elle',3],['on',3],['ça',3],['cela',3],
     ['nous',4],['vous',5],['ils',6],['elles',6]]);
 const be = new Set('suis es est sommes êtes sont étais était étions étiez étaient serai seras sera serons serez seront être'.split(' '));
@@ -70,7 +70,7 @@ export function analyse(data, ctx, elision) {
         return value;
     }
 
-    // Limiter les accords aux constructions courtes dont le sujet est explicite.
+    // Limit agreement checks to short constructions with an explicit subject.
     function agreement(word) {
         const f = form(word);
         if (auxiliary && f.includes('I') && !endings.has(word) && word.endsWith('er') &&
@@ -92,8 +92,8 @@ export function analyse(data, ctx, elision) {
         if (!conjugation || !conjugation.includes(word)) return null;
         return conjugation[person-1] || null;
     }
-    // Borne supérieure de score(), bonus de domaine compris. Elle permet
-    // d’arrêter un parcours ordonné sans écarter de candidat compétitif.
+    // Upper bound for score(), including domain bonuses. Stop an ordered scan without dropping
+    // competitive candidates.
     const maximum = article ? 2.6 : subject ? 3 : infinitive ? 4.2 :
         afterVerb ? 4.7 : descriptive ? 3.5 : 0;
     return {score,agreement,form,ceiling:maximum+(domains ? 1.8 : 0)};

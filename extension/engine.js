@@ -13,8 +13,7 @@ const key = s => {
     return /[^\x00-\x7f]/u.test(lower) ? lower.normalize('NFC').replaceAll('’', "'") : lower;
 };
 const fold = s => /[^\x00-\x7f]/u.test(s) ? s.normalize('NFD').replace(/\p{M}/gu, '') : s;
-// Indexer uniquement les grandes listes du corpus, à leur première utilisation.
-// Les clés proviennent des dictionnaires, jamais du texte saisi.
+// Index large corpus lists on first use. Keys come exclusively from the dictionaries.
 const initials = new WeakMap();
 function matching(list,prefix) {
     if (!prefix || list.length<12) return list;
@@ -42,8 +41,8 @@ const englishMistakes = new Map(Object.entries({
     recieve:'receive', seperate:'separate', definately:'definitely', occured:'occurred',
     teh:'the', tommorow:'tomorrow', accomodate:'accommodate', adress:'address',
 }));
-// Une insertion, une substitution ou une transposition de voisines.
-// Les deux chaînes sont déjà distinctes et leurs tailles diffèrent d’au plus un.
+// Allow one insertion, substitution, or adjacent transposition. The strings differ and their
+// lengths differ by at most one.
 function editOne(a,b) {
     if (a.length>b.length) [a,b]=[b,a];
     const shift=b.length-a.length;
@@ -122,7 +121,7 @@ function append(map,k,item) {
     else map.set(k,[item]);
 }
 
-// Les expressions prédéfinies ne changent pas pendant la saisie.
+// Built-in phrases stay constant during input.
 const phrases={fr:new Map(),en:new Map()};
 for (const lang of ['fr','en']) {
     for (const [order,phrase] of examples[lang].entries()) {
@@ -131,7 +130,7 @@ for (const lang of ['fr','en']) {
     }
 }
 
-// Un seul parcours, même ordre en cas d’égalité que le tri stable.
+// Use one pass with the same tie order as a stable sort.
 function topTwo(scores) {
     let word, high=-Infinity, second=-Infinity;
     for (const [w,score] of scores) {
@@ -191,12 +190,12 @@ export class Engine {
                     entry.form=forms && Object.hasOwn(forms,word) ? forms[word] : '';
                     entry.topics=topics && Object.hasOwn(topics,word) ? topics[word] : undefined;
                 }
-                // L’ordre de fréquence du dictionnaire départage les égalités.
+                // Break ties by dictionary frequency.
                 if (rank<=6000) append(buckets,word.slice(0,2),entry);
                 if (word.length>3) append(buckets,word.slice(0,3),entry);
                 if (rank<=18000) {
-                    // Au-delà de six lettres, même une transposition laisse
-                    // intactes les trois premières ou les trois dernières.
+                    // Beyond six letters, even a transposition leaves the first or last three
+                    // letters intact.
                     if (plain.length<=7) {
                         append(starts,plain.slice(0,2),entry);
                         if (plain.length>=4) append(ends,plain.slice(-2),entry);
@@ -207,8 +206,7 @@ export class Engine {
                     }
                 }
             }
-            // Subdiviser les groupes très fournis, sans créer des milliers
-            // de petits tableaux supplémentaires pour les préfixes rares.
+            // Split large buckets without creating thousands of small arrays for rare prefixes.
             for (const [prefix,group] of buckets) {
                 if (prefix.length!==3 || group.length<32) continue;
                 for (const entry of group)
@@ -224,7 +222,7 @@ export class Engine {
         return phrase.split(' ').every(w=>this.ranks.fr.has(w) || this.ranks.en.has(w));
     }
 
-    // Seulement des suites de mots connus, jamais la ligne ou les frappes brutes.
+    // Keep only sequences of known words. Discard raw lines and keystrokes.
     learn(text,scope=0) {
         if (/[\d@:/_=\\#]/u.test(text)) return false;
         const lower=key(text);
@@ -246,21 +244,21 @@ export class Engine {
         return this.predict(...args)?.insert ?? '';
     }
 
-    // La correction contient le mot à vérifier de nouveau au moment de valider.
+    // Include the original word so the client can check it again on acceptance.
     predict(text, language='auto', custom=[], learn=false, scope=0) {
         return this._predict(text,language,custom,learn,false,scope);
     }
 
     _predict(text,language,custom,learn,correctionOnly,scope) {
-        // Une seule espace laisse encore la possibilité de valider la correction.
+        // Keep the correction available after a single space.
         if (/\p{L} $/u.test(text)) {
             const previous = this._predict(text.slice(0,-1),language,custom,learn,true,scope);
             if (previous?.replace)
                 return {...previous,insert:previous.insert+' ',replace:previous.replace+' '};
         }
         let tail = text.slice(-160).replace(/[\u00a0\u202f]/gu,' ');
-        // Une adresse ou un chemin coupe le contexte, même avec des points.
-        // Reprendre sur les mots suivants sans apprendre le fragment technique.
+        // Treat addresses and paths as context boundaries even when they contain periods. Resume
+        // on subsequent words without learning the technical fragment.
         const separator=Math.max(tail.lastIndexOf('@'),tail.lastIndexOf('/'),
             tail.lastIndexOf('_'),tail.lastIndexOf('='),tail.lastIndexOf('\\'));
         if (separator>=0) {
@@ -381,7 +379,7 @@ export class Engine {
         const local=associations(this.semantic[primary],primary,ctx,elision,prefix,play?.blocked);
         const links=exact && (frequent || prefix.length>3 || knownFrench) ? local : topicLinks(topic,this.semantic[primary],primary,
             elision||ctx.at(-1),prefix,local,play?.blocked);
-        // Une construction précise peut déjà distinguer un candidat à une lettre.
+        // A specific construction can identify a candidate after just one letter.
         if (primary==='fr' && prefix.length<=2 && !caps) {
             const accent=accentWord(prefix,ctx,elision);
             if (accent) {
@@ -411,7 +409,7 @@ export class Engine {
         }
         const safeToFix = caseSafe && !exact && prefix.length>=4 && prefix.length<=24;
         if (correctionOnly && !safeToFix) return null;
-        // Une cible complète ne doit pas se prolonger en un dérivé (football → footballeur).
+        // Do not extend a complete target into a derivative (football → footballeur).
         if ((links?.get(prefix)??0)>=FRAME_BONUS) return null;
         const candidates = new Map();
         let leader;
@@ -430,8 +428,8 @@ export class Engine {
                 const list=contexts[phrase];
                 if (!Array.isArray(list)) continue;
                 lists?.push({list,n});
-                // Un seul mot de contexte ne suffit pas pour proposer
-                // le prochain mot à partir de zéro ou d’une lettre.
+                // One context word is insufficient to predict the next word from zero or one
+                // letter.
                 if (prefix.length<2 && n===1) continue;
                 const matches=matching(list,prefix);
                 for (let i=0;i<matches.length;i++) {
@@ -440,8 +438,8 @@ export class Engine {
                 }
             }
 
-            // Les candidats du corpus et du lexique partagent le même classement.
-            // Un mot court déjà connu peut être l’amorce d’un adverbe ou d’une flexion.
+            // Rank corpus and dictionary candidates together. A short, complete word may begin an
+            // adverb or an inflected form.
             const evidence = related.get(prefix);
             const englishContinuous=lang==='en' && /^(?:am|is|are|was|were|i'm|we're|they're)$/u.test(ctx.at(-1));
             const prefixScore=exact && prefix.length>=4 ? grammar?.score(prefix) : 0;
@@ -478,22 +476,21 @@ export class Engine {
                 if (score>leading) {
                     leading=score;
                     leader=word;
-                    // Sur une amorce courte, la fréquence à elle seule est
-                    // insuffisante. Chercher un indice grammatical ou contextuel.
+                    // Short prefixes need a grammatical or contextual cue in addition to
+                    // frequency.
                     supported=strong || n>=2 || syntax>=3.2 || prefix.length>=4;
                 }
             }
-            // Évaluer tous les candidats bonifiés avant le parcours borné des
-            // préfixes, même si leur rang dépasse les 6 000 premiers mots.
+            // Score all candidates with bonuses before the bounded prefix scan, including those
+            // outside the top 6,000.
             if (boosts) for (const w of boosts.keys()) {
                 if (ranks.has(w)) consider(w,ranks.get(w));
             }
             for (const w of related.keys()) if (!boosts?.has(w)) consider(w,ranks.get(w)??40000);
             if (frequent || prefix.length<2 || (prefix.length===2 && !ctx.length)) continue;
-            // Les mots du corpus ont déjà été évalués. Les autres sont
-            // classés par fréquence décroissante et ne reçoivent aucun bonus
-            // de contexte. Conserver les concurrents qui peuvent changer le
-            // degré de confiance même s’ils ne peuvent plus arriver premiers.
+            // Corpus candidates already have scores. The remaining words follow descending
+            // frequency with no context bonus. Keep contenders that can affect confidence even
+            // when they cannot win.
             const buckets=this.buckets[lang];
             if (safeToFix && !candidates.size && (lang===primary || bias>=-2))
                 searches.push({lang,bias,grammar,lists});
@@ -511,8 +508,8 @@ export class Engine {
         if (primary==='fr' && caseSafe && (!exact || (!knownFrench && rank>5000)) && prefix.length>=3 &&
             (correctionOnly || !leader || !candidates.get(leader).strong)) {
             const accent=this.accents.find(prefix,fold(prefix),fr,this.contexts.fr,stems);
-            // « mome » → moment et « alle » → aller gardent la priorité
-            // sur une correction en « môme » ou « allé » au milieu du mot.
+            // While typing, prefer completing “mome” to “moment” and “alle” to “aller” over
+            // correcting them to “môme” and “allé”.
             const compatible=!leader || correctionOnly || (accent && fold(accent).startsWith(leader) &&
                 !this.known.has(leader) && (this.ranks.fr.get(leader)??Infinity)>3000);
             if (accent && compatible && (accent.length===prefix.length || (!exact && !correctionOnly))) {
@@ -529,8 +526,8 @@ export class Engine {
             if (prefix.length===1 && (score<10 || margin<1)) return null;
             if (prefix.length===2 && (score<6.4 || margin<0.6)) return null;
             if (prefix.length===3 && score<1.5) return null;
-            // La marge initiale ne doit pas attribuer une confiance élevée
-            // à un autre mot après reclassement.
+            // Do not transfer high confidence from the original margin to a different winner
+            // after reranking.
             const winner=this.choose(top,prefix.length,elision,ctx,primary);
             const confidence=prefix.length<2 || margin<0.75 || score<2 ? 'low' :
                 winner===top[0] && margin>=1.8 && supported && (score>=7.5 || prefix.length>=5) ? 'high' : 'normal';
@@ -538,7 +535,7 @@ export class Engine {
             return best;
         }
 
-        // L’orthographe n’intervient qu’en l’absence de toute complétion.
+        // Check spelling only when no completion is available.
         if (!searches.length) return null;
         const word=this._correct(prefix,searches);
         if (word) offer(word,100,'low',raw);
@@ -551,7 +548,7 @@ export class Engine {
         const corrections=new Map();
         for (const {lang,bias,grammar,lists} of searches) {
             const bucket=this.starts[lang].get(normalized.slice(0,width))??[];
-            // Pour une faute unique, le début ou la fin reste normalement intact.
+            // A single typo usually leaves either the prefix or the suffix intact.
             const suffix=this.ends[lang].get(normalized.slice(-width))??[];
             for (const group of [bucket,suffix]) {
                 for (let i=0;i<group.length;i++) {

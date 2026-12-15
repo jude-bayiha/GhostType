@@ -23,7 +23,7 @@ trap 'rm -rf -- "$temp"' EXIT
 (cd extension && zip -Xq "$temp/extension.zip" *.js *.json *.txt schemas/*.xml)
 zip -Xq "$temp/extension.zip" LICENSE
 unzip -tq "$temp/extension.zip"
-# Sources partageables sans sauvegardes locales, journaux ni réglages.
+# Package sources without local backups, logs, or settings.
 zip -Xq "$temp/sources.zip" .gitignore LICENSE README.md CONTRIBUTING.md MESURES.md pack.sh \
     docs/*.md docs/ghosttype.png .github/workflows/*.yml .github/ISSUE_TEMPLATE/*.md .github/PULL_REQUEST_TEMPLATE.md \
     extension/*.{js,json,txt} extension/schemas/*.xml \

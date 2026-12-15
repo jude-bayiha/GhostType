@@ -1,5 +1,4 @@
-// Un seul plafond pour toutes les applications. Seuls les groupes répétés
-// rejoignent l’index utilisé pendant la frappe.
+// Share one limit across applications. Only repeated phrases enter the prediction index.
 export class Habits {
     constructor(limit=1500) {
         this.revision=0;

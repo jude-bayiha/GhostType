@@ -1,5 +1,5 @@
-// Le gestionnaire d’Accent Hold reste propriétaire du menu et du remplacement.
-// Le pont ne s’applique qu’au mode « même touche » avec une variante visible.
+// Accent Hold owns the popup and text replacement. Intercept keys only when a variant is visible
+// in same-key mode.
 export function confirmAccent(hold, value, code, state) {
     const machine=hold?._machine;
     if (!hold?._popup || hold._pickMode!=='same-key' || machine?.state!=='open' ||

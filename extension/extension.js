@@ -98,8 +98,8 @@ export default class GhostType extends Extension {
         }, this);
         Main.overview.connectObject('showing', () => this._cancel(), this);
         this._attach();
-        // Un moteur IBus peut recréer le contexte sans changement de fenêtre.
-        // Ce contrôle ne lit aucun texte et ne surveille aucune touche.
+        // IBus can recreate the input context without a window change. This check reads no text
+        // or keystrokes.
         this.reattach=GLib.timeout_add_seconds(GLib.PRIORITY_LOW,1,()=>{
             this._attach();
             return GLib.SOURCE_CONTINUE;
@@ -167,8 +167,8 @@ export default class GhostType extends Extension {
         return !accent?._pressHold?._popup && !accent?._picker?._actor;
     }
 
-    // Le contexte de saisie de GNOME est le seul objet modifié. L’appel
-    // délégué consulte le prototype courant, y compris le filtre Accent Hold.
+    // Modify only the GNOME input context. Delegate through the current prototype so the Accent
+    // Hold filter still runs.
     _attach() {
         const context = this.im._context;
         if (this.context===context && (!context ||
@@ -278,8 +278,8 @@ export default class GhostType extends Extension {
     }
 
     _expect(before,separator,continuation,expected,prepared=null) {
-        // Un numéro temporaire en mémoire ou, sur demande, une empreinte
-        // stable pour retrouver les groupes après redémarrage.
+        // Use a temporary in-memory ID or, if requested, a stable hash to restore phrases after a
+        // restart.
         const win=global.display.focus_window;
         const id=this.learn && applicationId(win);
         if (id && !this.applications.has(id)) {
@@ -289,9 +289,8 @@ export default class GhostType extends Extension {
         const scope=id ? this.applications.get(id) : undefined;
         this.pending={win,scope,focus:this.im.currentFocus,
             rect:this.im._cursorRect,before,separator,continuation,expected,prepared,until:GLib.get_monotonic_time()+650000};
-        // Certains champs Electron mettent à jour le cache de GNOME avant
-        // le signal ou ne répètent pas ce signal. Relire seulement après une
-        // vraie frappe, dans le même champ, sans extrapoler le texte envoyé.
+        // Some Electron fields update the GNOME cache before the signal or skip the second
+        // signal. Retry only after a real keystroke in the same field. Never infer the text.
         const request=this.pending;
         let attempts=0;
         this.refresh=GLib.timeout_add(GLib.PRIORITY_DEFAULT,45,()=>{
@@ -332,8 +331,8 @@ export default class GhostType extends Extension {
         if (!reflectsKey(current,p.expected) || matches(current,p.before) || matches(current,p.latest)) return;
         p.latest=current;
         const received=GLib.get_monotonic_time();
-        // Le champ peut évoluer plusieurs fois par frappe. Ne conserver que
-        // la dernière prédiction et sa minuterie, y compris pendant le calcul.
+        // A field may update several times per keystroke. Keep only the latest prediction and
+        // timer, even during computation.
         this._discardPreview();
         if (this.learn && p.scope && confirmedBoundary(p.before,current,p.separator)) {
             p.separator=null;
@@ -344,7 +343,7 @@ export default class GhostType extends Extension {
         if (this.timer) GLib.source_remove(this.timer);
         this.timer=0;
         const latest=()=>this.pending===p && p.latest===current;
-        // Ne jamais garder un aperçu en attente d’un moteur bloqué.
+        // Clear the preview if the engine stalls.
         this.timer=GLib.timeout_add(GLib.PRIORITY_DEFAULT,650,()=>{
             this.timer=0;
             if (latest()) this._cancel();
@@ -355,7 +354,7 @@ export default class GhostType extends Extension {
             if (result && /^\s/u.test(current.right) && !result.replace)
                 result.insert=result.insert.trimEnd();
             const continued=!!p.continuation && !result?.replace && p.continuation===result?.insert;
-            // Le calcul et la communication sont inclus dans le délai cible.
+            // The target delay includes computation and transport.
             const target=displayDelay(result?.confidence,continued,this.fixedDelay);
             const present=()=>{
                 this.displayTimer=0;
@@ -376,8 +375,8 @@ export default class GhostType extends Extension {
                 this.win=p.win;
                 this.focus=p.focus;
                 this._show(result,p.rect);
-                // Anticiper seulement après affichage. Le processus utilise
-                // la même prédiction sans apprendre la lettre supposée.
+                // Prefetch only after display. The worker predicts without learning the
+                // hypothetical letter.
                 const expected=this.fixedDelay===null ? nextState(current,result) : null;
                 if (expected) this.engine.predict(expected.before,answer=>{
                     if (this.from===current) this.prepared={expected,answer,scope:p.scope};
@@ -385,14 +384,14 @@ export default class GhostType extends Extension {
                 this.stats.display(current.before,continued,/^\s/u.test(result.insert));
                 return GLib.SOURCE_REMOVE;
             };
-            // La réponse est arrivée. Un éventuel délai fixe peut dépasser 650 ms.
+            // The response has arrived. A fixed delay can exceed 650 ms.
             if (this.timer) GLib.source_remove(this.timer);
             this.timer=0;
             const wait=remainingDelay(target,GLib.get_monotonic_time()-received);
             if (wait) this.displayTimer=GLib.timeout_add(GLib.PRIORITY_DEFAULT,wait,present);
             else present();
         };
-        // Une seule utilisation, même si le champ change deux fois par frappe.
+        // Consume once, even if the field updates twice per keystroke.
         const prepared=p.prepared;
         p.prepared=null;
         if (matches(prepared?.expected,current) && prepared.scope===p.scope) receive(prepared.answer);
@@ -406,8 +405,8 @@ export default class GhostType extends Extension {
         this.displayTimer=0;
     }
 
-    // GTK peut transmettre le texte avant les nouvelles coordonnées. Suivre
-    // une seule mise à jour tardive, tant que le même texte reste au même index.
+    // GTK may send text before coordinates. Follow one late update while the same text remains at
+    // the same offset.
     _followCursor() {
         if (this.context!==this.im._context) this._attach();
         if (!this.awaitingRect || sameRect(this.rect,this.im._cursorRect)) return;
@@ -431,7 +430,7 @@ export default class GhostType extends Extension {
         const right = frame.x + frame.width - 10;
         const width = label.get_preferred_width(-1)[1];
         const height = label.get_preferred_height(-1)[1];
-        // Qt peut signaler la largeur d’une lettre entière pour le curseur.
+        // Qt may report a cursor as wide as a full character.
         let x = anchored ? r.x + Math.min(3,Math.max(2,r.width)) : frame.x + 12;
         let y = anchored ? r.y + (h-height)/2 : frame.y+frame.height-height-28;
         if (replace || !this.from.inline || !anchored || x+width > right) {
@@ -455,8 +454,7 @@ export default class GhostType extends Extension {
         this.awaitingRect=sameRect(previousRect,this.rect);
         this.label.show();
         this.timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT,100,()=>{
-            // Fin de la courte fenêtre de repositionnement. Un mouvement
-            // ultérieur du curseur doit toujours fermer l’aperçu.
+            // After the brief repositioning window, cursor movement must dismiss the preview.
             if (this.awaitingRect && !sameRect(this.rect,this.im._cursorRect) &&
                 this._eligible() && this._current()) this._position();
             this.awaitingRect=false;

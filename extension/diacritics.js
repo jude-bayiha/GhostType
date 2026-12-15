@@ -1,5 +1,4 @@
-// Homographes courts, avant le filtre qui protège les mots fréquents.
-// Toutes les transformations passent par l’aperçu de correction.
+// Check short homographs before the common-word filter. Preview all changes as corrections.
 export function accentWord(word,ctx,elision) {
     if (elision) return null;
     const last=ctx.at(-1)??'';
@@ -10,8 +9,8 @@ export function accentWord(word,ctx,elision) {
     return null;
 }
 
-// Retrouver un mot du dictionnaire même si une lettre déjà tapée manque
-// d’accent. On garde les accents réellement saisis et la graphie des élisions.
+// Match dictionary words with missing accents. Preserve any accents the user typed and the
+// spelling of elisions.
 export class Accents {
     constructor() {
         this.index=new Map();

@@ -1,5 +1,5 @@
-// GNOME indique des positions en points de code. Limiter la copie au voisinage
-// du curseur, même si le client fournit un document entier.
+// GNOME reports offsets in code points. Copy only the text near the cursor even if the client
+// sends the entire document.
 export function snapshot(text,cursor,anchor) {
     if (typeof text!=='string' || !text || cursor!==anchor || !Number.isInteger(cursor) ||
         cursor<1 || cursor>text.length || text.length>262144) return null;
@@ -12,8 +12,8 @@ export function snapshot(text,cursor,anchor) {
         }
     }
     const right=text.slice(offset,offset+12);
-    // Certains champs contenteditable terminent une ligne par une sentinelle.
-    // Conserver les positions et le texte exacts pour la validation.
+    // Some contenteditable fields end lines with a sentinel. Preserve the original text and
+    // offsets for validation.
     const visible=right.replace(/^[\u200b\ufeff]+/u,'');
     if ((!visible && right.length===12) || (visible && !/^[\s.,!?;:…»”"’)}\]]/u.test(visible))) return null;
     const before=Array.from(text.slice(Math.max(0,offset-320),offset)).slice(-160).join('');
@@ -29,7 +29,7 @@ export function matches(a,b) {
     return !!a && !!b && a.cursor===b.cursor && a.before===b.before && a.right===b.right;
 }
 
-// Certaines interfaces renvoient d’abord l’état qui précède la frappe.
+// Some clients initially report the state before the keystroke.
 export function reflectsKey(state,expected) {
     if (!state) return false;
     if (!expected) return true;
@@ -54,8 +54,8 @@ export function shortcut(value, name, state) {
     return mods === mask && value.split('>').at(-1) === name;
 }
 
-// Une lettre de la proposition visible, jamais un remplacement ou une espace.
-// Reproduire exactement la fenêtre de 160 points de code de snapshot().
+// Predict one letter of the visible suggestion, excluding replacements and spaces. Match the
+// 160-code-point window in snapshot().
 export function nextState(state,result) {
     if (!state || !result?.insert || result.replace) return null;
     const first=String.fromCodePoint(result.insert.codePointAt(0));
@@ -64,8 +64,8 @@ export function nextState(state,result) {
     return {...state,before,cursor:state.cursor+1};
 }
 
-// L’apprentissage attend la confirmation du séparateur par le champ. Un
-// document long fait glisser d’un caractère la fenêtre de texte reçue.
+// Wait for the field to confirm the separator before learning. In long documents, the text window
+// shifts by one character.
 export function confirmedBoundary(previous,current,separator) {
     if (!previous || !current || !/^[ .,!?]$/u.test(separator) ||
         current.cursor!==previous.cursor+1 || current.right!==previous.right) return false;

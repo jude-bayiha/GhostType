@@ -1,5 +1,4 @@
-// L’accès au disque reste dans le processus linguistique. Les identifiants
-// persistants ne contiennent pas le nom de la fenêtre ou celui du document.
+// Keep disk access in the language worker. Persistent IDs contain no window or document names.
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 

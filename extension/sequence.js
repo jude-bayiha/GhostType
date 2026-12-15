@@ -1,5 +1,5 @@
-// Génération bornée aux transitions fréquentes après une frontière de mot.
-// Une préférence calculée sur une liste tronquée ne vaut pas une probabilité.
+// Generate only frequent transitions after a word boundary. A score from a truncated list is not
+// a probability.
 export function continuation(table,context,lang) {
     if (!table || context.length<2) return null;
     const history=context.slice(-3), next=[];

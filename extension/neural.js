@@ -9,7 +9,7 @@ function unpack([scale,encoded],size) {
     return values;
 }
 
-// Le calcul est limité aux finalistes. Aucun parcours du vocabulaire par frappe.
+// Score only the shortlisted candidates to avoid scanning the vocabulary on each keystroke.
 export class Network {
     constructor([vocabulary,embed,proj,out]) {
         const size=vocabulary.length+2;

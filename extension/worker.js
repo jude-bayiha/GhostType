@@ -1,5 +1,5 @@
-// Processus local sans écoute réseau. Communication limitée aux deux
-// tubes privés ouverts par GNOME. Le calcul peut être synchrone hors du Shell.
+// This local worker communicates only through two private pipes opened by GNOME. It can compute
+// synchronously outside the Shell.
 import Gio from 'gi://Gio';
 import GioUnix from 'gi://GioUnix';
 import GLib from 'gi://GLib';
@@ -14,8 +14,8 @@ const output=new GioUnix.OutputStream({fd:1});
 const encoder=new TextEncoder();
 const send=value=>output.write_all(encoder.encode(JSON.stringify(value)+'\n'),null);
 let settings = {lang:'auto',learn:false,phrases:[]};
-// Un ancien client ne fournit pas de numéro d’application. Continuer à
-// servir les prédictions générales sans partager ses groupes entre fenêtres.
+// Older clients omit application IDs. Serve general predictions without sharing learned phrases
+// across windows.
 const scoped=id=>settings.persist ? stableScope(id) : Number.isSafeInteger(id) && id>0;
 const storage=new Storage();
 let failed=false, active=false;
@@ -42,7 +42,7 @@ while (true) {
             settings.learn && scoped(req.scope),req.scope) : null;
         send({answer,storageFailed:failed});
     } catch {
-        // Les erreurs ne doivent pas inclure le contenu d’une demande.
+        // Keep request contents out of error messages.
         send({answer:null});
     }
 }

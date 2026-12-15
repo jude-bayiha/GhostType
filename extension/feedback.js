@@ -1,5 +1,5 @@
-// Une suite déjà visible qui se confirme après la frappe peut rester fluide.
-// Une autre proposition commençant par la même lettre est évaluée à nouveau.
+// Keep showing a continuation confirmed by the next keystroke. Reevaluate different suggestions
+// that start with the same letter.
 export function displayDelay(confidence,continued,fixed=null) {
     if (fixed!==null) return fixed;
     if (continued) return 0;
@@ -11,7 +11,7 @@ export function remainingDelay(target,elapsedUs) {
     return Math.max(0,Math.ceil(target-elapsedUs/1000));
 }
 
-// Compteurs volatils, sans texte, liste d’applications ni historique.
+// Session counters contain no text, application list, or history.
 export class SessionStats {
     shown=0;
     accepted=0;

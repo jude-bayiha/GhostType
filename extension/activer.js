@@ -1,4 +1,4 @@
-// À lancer une seule fois dans Looking Glass pour passer à la version 6.0.
+// Run once in Looking Glass to switch to GhostType 6.0.
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 export async function activer() {

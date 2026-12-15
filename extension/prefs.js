@@ -43,7 +43,7 @@ export default class GhostPreferences extends ExtensionPreferences {
         core.add(delay);
         settings.bind('adaptive-delay',delay,'sensitive',
             Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
-        // Laisser la sensibilité du champ sous le contrôle du mode adaptatif.
+        // Let adaptive mode control whether the fixed delay field is editable.
         settings.bind('delay',delay,'value',Gio.SettingsBindFlags.NO_SENSITIVITY);
         const keys = group('Raccourcis','Ils agissent uniquement quand une proposition est visible.');
         combo(keys,'Accepter la suite','accept',['Flèche droite ou Tab','Tabulation seule','Ctrl + Espace'],['Right','Tab','<Control>space']);

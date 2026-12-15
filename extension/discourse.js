@@ -1,5 +1,5 @@
-// Le contexte distant est recalculé à chaque requête. Aucune phrase précédente
-// n’est gardée en mémoire après le calcul, ni récupérée dans un autre champ.
+// Recompute the wider context for each request. Never retain the previous sentence or reuse text
+// from another field.
 const privateText=/[\d@#/:=_\\]|\b(?:secret|token|pin|api key|password|passphrase|mot de passe)\b/iu;
 const determiner={
     fr:/^(?:le|la|les|un|une|des|du|mon|ma|mes|ton|ta|tes|son|sa|ses|notre|nos|votre|vos|leur|leurs|ce|cette|ces|l')$/u,
@@ -13,7 +13,7 @@ export function earlier(tail,line,clause,lang,ranks,forms) {
     const distant=clause.slice(0,-8);
     const before=tail.slice(0,tail.length-line.length);
     if ((!before && !distant.length) || privateText.test(tail)) return null;
-    // Une seule phrase voisine sans franchir un changement de ligne.
+    // Check only the adjacent sentence on the same line.
     const prior=before.split(/[\r\n]/u).at(-1).replace(/[.!?;,: ]+$/u,'').split(/[.!?;,:]/u).at(-1);
     const priorWords=prior.toLowerCase().normalize('NFC').replaceAll('’',"'").match(/[\p{L}'-]+/gu)??[];
     const context=priorWords.concat(distant).slice(-14);
