@@ -5,13 +5,13 @@ base="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions"
 HOME=$(mktemp -d)
 export HOME
 cleanup_test_home() {
-    # Le portail et le cache Mesa peuvent encore terminer leurs écritures.
+    # The portal and Mesa cache may still be writing.
     for i in {1..30}; do
         if ! mountpoint -q "$HOME/run/doc" &&
             rm -rf --one-file-system -- "$HOME" 2>/dev/null; then return 0; fi
         sleep 0.1
     done
-    echo "Impossible de supprimer le profil temporaire $HOME" >&2
+    echo "Could not remove temporary profile $HOME" >&2
     return 1
 }
 trap cleanup_test_home EXIT
@@ -40,7 +40,7 @@ cp -r extension "$HOME/next"
 glib-compile-schemas --strict "$HOME/next/schemas"
 if test -d "$base/accent-hold@griffit.gmail.com"; then cp -r "$base/accent-hold@griffit.gmail.com" "$extensions/"; fi
 cd "$extensions/demo@local"
-echo '{"name":"Essai","description":"Essai local","uuid":"demo@local","shell-version":["51"]}' > metadata.json
+echo '{"name":"Test","description":"Local test","uuid":"demo@local","shell-version":["51"]}' > metadata.json
 cat > extension.js <<'JS'
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -65,7 +65,7 @@ export default class Demo extends Extension {
         if (previous) await e.stateObj.loading;
         else await wait(1800);
         if (!e.stateObj.ready || (previous ? e.stateObj.revision!==previous : !!e.stateObj.revision))
-            throw Error('Version de départ incorrecte');
+            throw Error('Wrong starting version');
         const upgrade=async (dir,query)=>{
             const next=Gio.File.new_for_path(GLib.get_home_dir()+'/'+dir);
             const files=next.enumerate_children('standard::name',0,null);
@@ -84,7 +84,7 @@ export default class Demo extends Extension {
                 }
             }
             if (dir==='next' && previous) {
-                // Redémarrer le processus en gardant le client déjà chargé par GNOME.
+                // Restart the worker while keeping the client already loaded by GNOME.
                 const home=GLib.get_home_dir();
                 GLib.file_set_contents(home+'/installed','ok');
                 for (let i=0;i<100 && !GLib.file_test(home+'/restarted',GLib.FileTest.EXISTS);i++)
@@ -92,10 +92,11 @@ export default class Demo extends Extension {
                 const cached=Main.extensionManager.lookup('ghosttype@local').stateObj;
                 await cached.loading;
                 const oldUI=await new Promise(resolve=>cached.engine.predict('Peux-tu changer la photo de ton pr',resolve));
-                if (oldUI?.insert!=='ofil') throw Error('Le nouveau processus n’a pas démarré');
+                if (oldUI?.insert!=='ofil') throw Error('New worker failed to start');
                 console.log('GT_LOAD cached',cached.revision,oldUI.insert);
             }
-            const reload="await (await import(Main.extensionManager.lookup('ghosttype@local').dir.get_uri()+'/activer.js"+query+"')).activer()";
+            const loader=dir==='next' ? 'activate' : 'activer';
+            const reload="await (await import(Main.extensionManager.lookup('ghosttype@local').dir.get_uri()+'/"+loader+".js"+query+"'))."+loader+"()";
             const change=new (async function(){}).constructor('Main','return '+reload);
             for(let i=0;i<2;i++)console.log('GT_LOAD',await change(Main));
         };

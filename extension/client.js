@@ -11,7 +11,7 @@ export class Client {
         this.queue={};
         this.loading=new Promise(resolve=>this.loaded=resolve);
         const gjs=GLib.find_program_in_path('gjs');
-        if (!gjs) throw Error('GJS introuvable');
+        if (!gjs) throw Error('GJS not found');
         this.child=Gio.Subprocess.new([gjs,'-m',dir.get_child('worker.js').get_path()],
             Gio.SubprocessFlags.STDIN_PIPE | Gio.SubprocessFlags.STDOUT_PIPE);
         try {
@@ -30,21 +30,21 @@ export class Client {
             });
         } catch {
             this.close();
-            throw Error('Connexion au moteur impossible');
+            throw Error('Cannot connect to the engine');
         }
     }
 
     _receive() {
         const [status,line]=this.input.read_line();
         if (status===GLib.IOStatus.AGAIN) return;
-        if (status!==GLib.IOStatus.NORMAL || !line.endsWith('\n')) throw Error('Moteur arrêté');
+        if (status!==GLib.IOStatus.NORMAL || !line.endsWith('\n')) throw Error('Engine stopped');
         const result=JSON.parse(line);
         if (!this.ready) {
-            if (!result.ready) throw Error('Démarrage interrompu');
+            if (!result.ready) throw Error('Startup interrupted');
             this.ready=true;
             this.loaded();
         } else {
-            if (!this.busy || !Object.hasOwn(result,'answer')) throw Error('Réponse inattendue');
+            if (!this.busy || !Object.hasOwn(result,'answer')) throw Error('Unexpected response');
             const finish=this.inFlight;
             this.inFlight=null;
             this.busy=false;

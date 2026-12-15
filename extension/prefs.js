@@ -33,29 +33,29 @@ export default class GhostPreferences extends ExtensionPreferences {
                 .map(s=>s.trim().slice(0,150)).filter(Boolean).slice(0,200)));
             g.add(new Gtk.Frame({child:box}));
         }
-        const core = group('Suggestions','Les propositions restent sur cet ordinateur. Échap ferme la suggestion.');
-        toggle(core,'Activer GhostType','enabled');
-        combo(core,'Langue','language',['Français prioritaire, anglais selon le contexte','Français','Anglais'],['auto','fr','en']);
-        const adaptive=toggle(core,'Délai adaptatif','adaptive-delay');
-        adaptive.subtitle='Suite confirmée sans attente supplémentaire. Sinon, 15, 30 ou 60 ms selon la confiance.';
-        const delay = new Adw.SpinRow({title:'Délai fixe (ms)',
+        const core = group('Suggestions','Suggestions stay on this computer. Press Esc to dismiss a suggestion.');
+        toggle(core,'Enable GhostType','enabled');
+        combo(core,'Language','language',['Prefer French and switch to English based on context','French','English'],['auto','fr','en']);
+        const adaptive=toggle(core,'Adaptive delay','adaptive-delay');
+        adaptive.subtitle='Confirmed continuations appear immediately. Other suggestions take 15, 30, or 60 ms depending on confidence.';
+        const delay = new Adw.SpinRow({title:'Fixed delay (ms)',
             adjustment:new Gtk.Adjustment({lower:15,upper:1200,step_increment:5,page_increment:100})});
         core.add(delay);
         settings.bind('adaptive-delay',delay,'sensitive',
             Gio.SettingsBindFlags.GET | Gio.SettingsBindFlags.INVERT_BOOLEAN);
         // Let adaptive mode control whether the fixed delay field is editable.
         settings.bind('delay',delay,'value',Gio.SettingsBindFlags.NO_SENSITIVITY);
-        const keys = group('Raccourcis','Ils agissent uniquement quand une proposition est visible.');
-        combo(keys,'Accepter la suite','accept',['Flèche droite ou Tab','Tabulation seule','Ctrl + Espace'],['Right','Tab','<Control>space']);
-        combo(keys,'Accepter un mot','word',['Alt + →','Ctrl + →'],['<Alt>Right','<Control>Right']);
-        const accent=toggle(group('Accent Hold','En mode « même touche », la lettre maintenue et les flèches parcourent les variantes. Échap annule.'),
-            'Valider la variante avec une autre touche','accent-confirm');
-        accent.subtitle='La touche de validation ne sera pas écrite. Les raccourcis restent disponibles.';
-        const memory = group('Habitudes','Activé par défaut. Après deux occurrences, des groupes de deux à cinq mots connus peuvent être proposés dans la même application. Par défaut, ces habitudes restent en mémoire pendant la session.');
-        const learning=toggle(memory,'Apprentissage local par application','learn');
-        const save=toggle(memory,'Retenir les habitudes après redémarrage','persist');
-        save.subtitle='Enregistre en clair les expressions répétées dans un fichier privé du compte. Désactiver cette option supprime le fichier lorsque GhostType est actif.';
-        lines(group('Mes expressions','Une expression par ligne, à partir de deux mots. Ces expressions sont enregistrées dans tes réglages.'),'phrases');
-        lines(group('Applications exclues','Un identifiant par ligne, par exemple org.gnome.TextEditor. Les champs signalés comme sensibles restent exclus.'),'excluded');
+        const keys = group('Shortcuts','Shortcuts apply only while a suggestion is visible.');
+        combo(keys,'Accept full suggestion','accept',['Right Arrow or Tab','Tab only','Ctrl + Space'],['Right','Tab','<Control>space']);
+        combo(keys,'Accept one word','word',['Alt + →','Ctrl + →'],['<Alt>Right','<Control>Right']);
+        const accent=toggle(group('Accent Hold','In same-key mode, press the original letter or the arrow keys to cycle through variants. Press Esc to cancel.'),
+            'Confirm the selected variant with another key','accent-confirm');
+        accent.subtitle='The confirmation key inserts no extra character. Shortcuts still work.';
+        const memory = group('Learning','Learning is on by default. After two occurrences, GhostType can suggest groups of two to five known words in the same app. By default, learned phrases stay in memory for this session.');
+        const learning=toggle(memory,'Learn locally for each app','learn');
+        const save=toggle(memory,'Keep learned phrases after restart','persist');
+        save.subtitle='Repeated phrases are stored as plain text in a private file in your account. Turning this off while GhostType is running deletes the file.';
+        lines(group('My phrases','Enter one phrase per line with at least two words. These phrases are saved in your settings.'),'phrases');
+        lines(group('Excluded apps','Enter one app ID per line, such as org.gnome.TextEditor. Fields marked as sensitive are always excluded.'),'excluded');
     }
 }

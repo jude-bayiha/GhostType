@@ -16,11 +16,11 @@ export class Storage {
     _check(create) {
         if (!this.dir.query_exists(null)) {
             if (!create) return false;
-            if (GLib.mkdir_with_parents(this.dir.get_path(),0o700)!==0) throw Error('Dossier indisponible');
+            if (GLib.mkdir_with_parents(this.dir.get_path(),0o700)!==0) throw Error('Storage directory unavailable');
         }
         const metadata=this.dir.query_info(info,flags,null);
         if (metadata.get_file_type()!==Gio.FileType.DIRECTORY ||
-            (metadata.get_attribute_uint32('unix::mode')&0o077)) throw Error('Dossier non privé');
+            (metadata.get_attribute_uint32('unix::mode')&0o077)) throw Error('Storage directory is not private');
         return true;
     }
 
@@ -43,18 +43,18 @@ export class Storage {
         if (!this._check(false) || !this.file.query_exists(null)) return;
         const metadata=this.file.query_info(info,flags,null);
         if (metadata.get_file_type()!==Gio.FileType.REGULAR || metadata.get_size()>1024*1024 ||
-            (metadata.get_attribute_uint32('unix::mode')&0o077)) throw Error('Fichier incompatible');
+            (metadata.get_attribute_uint32('unix::mode')&0o077)) throw Error('Unsupported storage file');
         const [,bytes]=this.file.load_contents(null);
         const data=JSON.parse(new TextDecoder().decode(bytes));
         if (data?.version!==1 || !Array.isArray(data.rows) || data.rows.length>engine.habits.limit)
-            throw Error('Mémoire incompatible');
+            throw Error('Unsupported storage format');
         const seen=new Set();
         for (const row of data.rows) {
-            if (!Array.isArray(row) || row.length!==3) throw Error('Ligne incompatible');
+            if (!Array.isArray(row) || row.length!==3) throw Error('Invalid storage entry');
             const [scope,phrase,count]=row;
             if (!stableScope(scope) || !Number.isInteger(count) || count<2 || count>999 ||
                 typeof phrase!=='string' || !engine.canRemember(phrase) || seen.has(scope+phrase))
-                throw Error('Groupe incompatible');
+                throw Error('Invalid phrase');
             seen.add(scope+phrase);
         }
         for (const [scope,phrase,count] of data.rows) engine.habits.add(scope,phrase,count);

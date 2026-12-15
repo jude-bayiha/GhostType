@@ -37,10 +37,10 @@ export default class GhostType extends Extension {
         const menu = this.indicator.menu;
         const toggle = new PopupMenu.PopupSwitchMenuItem('GhostType', false);
         menu.addMenuItem(toggle);
-        this.status = new PopupMenu.PopupMenuItem('GhostType 6.0 · En attente de saisie', {reactive:false});
+        this.status = new PopupMenu.PopupMenuItem('GhostType 6.0 · Waiting for input', {reactive:false});
         menu.addMenuItem(this.status);
         toggle.connect('toggled', (_,v) => this.cfg.set_boolean('enabled', v));
-        const session=new PopupMenu.PopupSubMenuMenuItem('Statistiques de la session');
+        const session=new PopupMenu.PopupSubMenuMenuItem('Session statistics');
         menu.addMenuItem(session);
         const rows=this.stats.lines().map(text=>{
             const item=new PopupMenu.PopupMenuItem(text,{reactive:false});
@@ -49,19 +49,19 @@ export default class GhostType extends Extension {
         });
         const updateStats=()=>this.stats.lines().forEach((text,i)=>rows[i].label.text=text);
         session.menu.connect('open-state-changed',updateStats);
-        session.menu.addAction('Remettre à zéro',()=>{
+        session.menu.addAction('Reset statistics',()=>{
             this._cancel();
             this.stats=new SessionStats();
             updateStats();
         });
-        menu.addAction('Préférences…', () => this.openPreferences());
-        const learning=new PopupMenu.PopupSwitchMenuItem('Apprentissage local par application',false);
+        menu.addAction('Preferences…', () => this.openPreferences());
+        const learning=new PopupMenu.PopupSwitchMenuItem('Learn locally for each app',false);
         learning.connect('toggled',(_,v)=>{
             if (v!==this.learn) this.cfg.set_boolean('learn',v);
         });
         menu.addMenuItem(learning);
-        menu.addAction('Effacer les habitudes apprises', () => this._forget());
-        menu.addAction('Recharger le moteur', () => this._start());
+        menu.addAction('Clear learned phrases', () => this._forget());
+        menu.addAction('Reload engine', () => this._start());
         Main.panel.addToStatusArea(this.uuid, this.indicator);
         this.label = new St.Label({reactive:false, visible:false, can_focus:false});
         Main.layoutManager.uiGroup.add_child(this.label);
@@ -117,11 +117,11 @@ export default class GhostType extends Extension {
         this._cancel();
         this.engine?.close();
         this.ready=false;
-        this._status('Chargement');
+        this._status('Loading');
         const failed=()=>{
             this._cancel();
             this.ready=false;
-            this._status('Moteur arrêté, recharge-le dans ce menu');
+            this._status('Engine stopped. Choose Reload engine.');
         };
         try {
             const engine=new Client(this.dir,failed);
@@ -130,19 +130,19 @@ export default class GhostType extends Extension {
             engine.onStorage=failed=>{
                 if (this.engine!==engine || this.storageFailed===failed) return;
                 this.storageFailed=failed;
-                this._status('Prêt');
+                this._status('Ready');
             };
             this._configure();
             this.loading=engine.loading.then(()=>{
                 if (this.engine!==engine || !engine.ready) return;
                 this.ready=true;
-                this._status('Prêt');
+                this._status('Ready');
             });
         } catch { failed(); }
     }
 
     _status(message) {
-        if (this.storageFailed && this.ready) message='Sauvegarde locale indisponible';
+        if (this.storageFailed && this.ready) message='Local storage unavailable';
         const title = 'GhostType 6.0 · ' + message;
         if (this.status.label.text !== title) this.status.label.text = title;
     }
@@ -228,7 +228,7 @@ export default class GhostType extends Extension {
         }
         if (!this._eligible()) {
             if (this.enabled && this.ready && global.display.focus_window && IBus.keyval_to_unicode(v))
-                this._status('Champ exclu ou incompatible');
+                this._status('Excluded or unsupported field');
             this._cancel();
             return false;
         }
@@ -309,7 +309,7 @@ export default class GhostType extends Extension {
         });
         this.timer=GLib.timeout_add(GLib.PRIORITY_DEFAULT,650,()=>{
             this.timer=0;
-            this._status(this.pending?.invalid ? 'Curseur ou sélection incompatible' : 'Texte non actualisé par l’application');
+            this._status(this.pending?.invalid ? 'Unsupported cursor position or selection' : 'The app has not updated the text');
             this._cancel();
             return GLib.SOURCE_REMOVE;
         });
@@ -366,7 +366,7 @@ export default class GhostType extends Extension {
                     return GLib.SOURCE_REMOVE;
                 }
                 if (!result?.insert) {
-                    this._status('Texte reçu, aucune proposition');
+                    this._status('Text received, no suggestion');
                     this._cancel();
                     return GLib.SOURCE_REMOVE;
                 }
@@ -443,7 +443,7 @@ export default class GhostType extends Extension {
             }
         }
         label.set_position(Math.round(x),Math.round(y));
-        this._status(anchored ? 'Aperçu au curseur' : 'Aperçu en bas de fenêtre');
+        this._status(anchored ? 'Preview at the cursor' : 'Preview at the bottom of the window');
         this.rect = r && {x:r.x,y:r.y,width:r.width,height:r.height};
     }
 

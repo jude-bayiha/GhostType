@@ -1,7 +1,7 @@
 {
   "uuid": "ghosttype@local",
   "name": "GhostType",
-  "description": "Autocomplétion hors ligne en français et en anglais. Apprentissage local par application activé par défaut et corrections sur validation.",
+  "description": "Offline English and French autocomplete with inline suggestions and corrections you approve. Local learning is on by default for each app.",
   "url": "https://github.com/jude-bayiha/GhostType",
   "shell-version": ["51"],
   "settings-schema": "org.gnome.shell.extensions.ghosttype",

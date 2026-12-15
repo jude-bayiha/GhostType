@@ -38,13 +38,13 @@ export class SessionStats {
     }
 
     lines() {
-        const percent=n=>this.shown ? Math.round(100*n/this.shown)+' %' : '—';
-        const early=this.completed ? (this.letters/this.completed).toFixed(1).replace('.',',') : '—';
+        const percent=n=>this.shown ? Math.round(100*n/this.shown)+'%' : '—';
+        const early=this.completed ? (this.letters/this.completed).toFixed(1) : '—';
         return [
-            'Validations · '+this.accepted+' sur '+this.shown+' ('+percent(this.accepted)+')',
-            'Frappes évitées, estimation · '+this.saved,
-            'Lettres avant suggestion validée · '+early,
-            'Refus par Échap · '+this.escaped+' ('+percent(this.escaped)+')',
+            'Accepted · '+this.accepted+' of '+this.shown+' ('+percent(this.accepted)+')',
+            'Estimated keystrokes saved · '+this.saved,
+            'Letters typed before an accepted suggestion · '+early,
+            'Dismissed with Esc · '+this.escaped+' ('+percent(this.escaped)+')',
         ];
     }
 }
