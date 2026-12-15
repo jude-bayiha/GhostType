@@ -24,7 +24,7 @@ trap 'rm -rf -- "$temp"' EXIT
 zip -Xq "$temp/extension.zip" LICENSE
 unzip -tq "$temp/extension.zip"
 # Package sources without local backups, logs, or settings.
-zip -Xq "$temp/sources.zip" .gitignore LICENSE README.md CONTRIBUTING.md MESURES.md pack.sh \
+zip -Xq "$temp/sources.zip" .gitignore LICENSE README.md CONTRIBUTING.md BENCHMARKS.md pack.sh \
     docs/*.md docs/ghosttype.png .github/workflows/*.yml .github/ISSUE_TEMPLATE/*.md .github/PULL_REQUEST_TEMPLATE.md \
     extension/*.{js,json,txt} extension/schemas/*.xml \
     tools/*.{py,js} tests/*.{js,sh,py,json} tests/pipe/*.js
