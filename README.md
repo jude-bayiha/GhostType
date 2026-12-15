@@ -1,89 +1,89 @@
 # GhostType
 
-**GhostType propose la suite de ce que tu écris, directement au curseur dans GNOME.** Une pression sur <kbd>Tab</kbd> complète le texte en gris. Tu peux aussi continuer à écrire ou ignorer la proposition avec <kbd>Échap</kbd>.
+**Offline autocomplete for GNOME Shell.** GhostType shows the rest of a word or phrase in gray at your cursor. Press <kbd>Tab</kbd> to accept it, press <kbd>Esc</kbd> to dismiss it, or keep typing.
 
-[Installer GhostType](https://github.com/jude-bayiha/GhostType/releases/latest) · [Guide d’utilisation](docs/utilisation.md) · [Contribuer](CONTRIBUTING.md) · [Signaler un problème](https://github.com/jude-bayiha/GhostType/issues/new/choose)
+[Download](https://github.com/jude-bayiha/GhostType/releases/latest) · [User guide](docs/usage.md) · [Benchmarks](docs/versions.md) · [Contribute](CONTRIBUTING.md) · [Report a bug](https://github.com/jude-bayiha/GhostType/issues/new/choose)
 
-![Dans un champ de démonstration GTK, la saisie « Je voulais te dem » est suivie en gris de « ander si tu étais disponible demain ».](docs/ghosttype.png)
+![A GTK message field showing “Please let me kn” followed by the gray suggestion “ow if you have any questions”.](docs/ghosttype.png)
 
-*Dans cette démonstration, <kbd>Alt</kbd> + <kbd>→</kbd> termine uniquement « demander ». <kbd>Tab</kbd> accepte toute la suite.*
+*Press <kbd>Alt</kbd> + <kbd>→</kbd> to finish “know” or <kbd>Tab</kbd> to accept the full sentence.*
 
 ## Installation
 
-GhostType 6.0 cible **GNOME Shell 51 sous Wayland** avec une disposition de clavier XKB. Le paquet contient les données de français et d’anglais. Il fonctionne hors ligne, sans compte ni modèle à télécharger.
+GhostType 6.0 targets **GNOME Shell 51 on Wayland** with an XKB keyboard layout. The package includes English and French language data. It needs no account, network connection, or additional model download.
 
-**L’apprentissage local est activé par défaut.** Les habitudes restent en mémoire dans la session, séparées par application, sauf si tu actives leur [sauvegarde locale](docs/utilisation.md#sauvegarde-des-habitudes). Tu peux les effacer ou couper cet apprentissage depuis le menu du clavier.
+**Local learning is on by default.** GhostType keeps learned phrases in memory for the session, separately for each app. [Saving phrases to disk](docs/usage.md#saving-learned-phrases) is optional. You can clear learned phrases or turn off learning in the keyboard menu.
 
-1. [Télécharge l’extension au format ZIP](https://github.com/jude-bayiha/GhostType/releases/latest/download/ghosttype.shell-extension.zip) et garde le fichier compressé.
-2. Ouvre un terminal dans le dossier du téléchargement et exécute la commande suivante.
+1. [Download the extension ZIP](https://github.com/jude-bayiha/GhostType/releases/latest/download/ghosttype.shell-extension.zip) and leave it compressed.
+2. Open a terminal in the download directory and run the following command.
 
    ```sh
    gnome-extensions install ./ghosttype.shell-extension.zip
    ```
 
-3. Ferme puis rouvre ta session GNOME. Active GhostType dans l’application **Extensions** ou avec `gnome-extensions enable ghosttype@local`.
-4. Dans l’Éditeur de texte de GNOME, saisis `Je travaille ac`. La suite `tuellement` devrait apparaître en gris. Appuie sur <kbd>Tab</kbd> pour l’insérer.
+3. Sign out of GNOME and back in. Enable GhostType in **Extensions** or run `gnome-extensions enable ghosttype@local`.
+4. In GNOME Text Editor, type `I am curr`. You should see `ently` in gray. Press <kbd>Tab</kbd> to insert it.
 
-Pour les mises à jour, le diagnostic et la désinstallation, consulte le [guide d’utilisation](docs/utilisation.md). Pour construire le paquet à partir du code, suis le [guide de contribution](CONTRIBUTING.md).
+The published 6.0 package has French menus. For English menus, [build the current source](CONTRIBUTING.md#build-the-packages). The [user guide](docs/usage.md) covers upgrades, troubleshooting, and removal.
 
-## Une même amorce, plusieurs suites
+## How context changes a suggestion
 
-GhostType 6.0 combine la fréquence, la grammaire et les liens entre les mots de la phrase. Il reconnaît par exemple le lien entre « billet » et « train » dans « réserver un billet de tr ». Le moteur privilégie le français et peut passer à l’anglais en fonction du texte.
+In French, `ac` can lead to *actuellement* after a verb or *actuelle* after a feminine noun. GhostType combines word frequency, grammatical cues, and associations between words. Automatic mode prefers French and switches to English when the context supports it. You can also select a language in Preferences.
 
-Deux réseaux de neurones embarqués complètent les 17 607 associations et les 39 coefficients de classement. Ils comparent les candidats en fonction des quatre derniers mots. GhostType peut aussi reprendre le sujet de la phrase précédente et préparer la réponse à la prochaine frappe. [Les mesures de la 6.0](docs/versions.md) distinguent la justesse du premier mot de celle de la suite proposée.
-
-| Tu écris | Après validation |
+| You type | After acceptance |
 | --- | --- |
-| Mon clavier est en panne. Je rencontre un problème avec | Mon clavier est en panne. Je rencontre un problème avec **mon clavier** |
+| Please let me kn | Please let me **know if you have any questions** |
+| I need to book a fl | I need to book a **flight** |
+| I will play the pi | I will play the **piano** |
+| I have a ques | I have a **question** |
+| Je travaille ac | Je travaille **actuellement** |
+| La situation ac | La situation **actuelle** |
+| Les dernières actu | Les dernières **actualités** |
 | Je vais a | Je vais **à** |
 | Je dois ecri | Je dois **écrire** |
 | `Si tu as ` | Si tu as **besoin de** |
-| Peux-tu changer la photo de ton pr | Mon clavier est en panne. Je rencontre un problème avec | Mon clavier est en panne. Je rencontre un problème avec **mon clavier** |
-| Je vais a | Je vais **à** |
-| Je dois ecri | Je dois **écrire** |
-| `Si tu as ` | Si tu as **besoin de** |
-| Peux-tu changer la photo de ton **profil** |
+| Peux-tu changer la photo de ton pr | Peux-tu changer la photo de ton **profil** |
 | Réserver un billet de tr | Réserver un billet de **train** |
 | Le mécanicien répare le mo | Le mécanicien répare le **moteur** |
 | Une faute d’o | Une faute d’**orthographe** |
 | Apprendre à jouer au te | Apprendre à jouer au **tennis** |
 | Apprendre à jouer au pia | Apprendre à jouer **du piano** |
-| Je travaille ac | Je travaille **actuellement** |
-| La situation ac | La situation **actuelle** |
-| Les dernières actu | Les dernières **actualités** |
 | Peux-tu m’apprendre à jouer au foot | Peux-tu m’apprendre à jouer au **football** |
-| I am curr | I am **currently** |
 | Les enfants joue | Les enfants **jouent** |
 
-Une correction s’affiche avec le symbole **↦**. Le texte reste intact tant que tu n’as pas accepté le changement.
+Two built-in neural networks compare candidates using the previous four words. They work alongside 17,607 associations and 39 ranking weights. GhostType can also pick up a topic from the previous sentence and prepare the next suggestion while you type. The [evaluation results](docs/versions.md) distinguish first-word accuracy from exact completion accuracy.
 
-| Raccourci par défaut | Action |
+## Shortcuts
+
+A **↦** marks a correction. GhostType leaves your text untouched until you accept the change.
+
+| Default shortcut | Action |
 | --- | --- |
-| <kbd>Tab</kbd> ou <kbd>→</kbd> | Accepter toute la proposition |
-| <kbd>Alt</kbd> + <kbd>→</kbd> | Accepter un seul mot ou la correction entière |
-| <kbd>Échap</kbd> | Fermer la proposition |
+| <kbd>Tab</kbd> or <kbd>→</kbd> | Accept the full suggestion |
+| <kbd>Alt</kbd> + <kbd>→</kbd> | Accept one word or the entire correction |
+| <kbd>Esc</kbd> | Dismiss the suggestion |
 
-Les raccourcis agissent seulement quand une proposition valable est visible. Le menu de la barre supérieure permet de suspendre GhostType, de consulter les statistiques et de régler la langue, les délais, les raccourcis et les applications à exclure.
+Shortcuts apply only while a valid suggestion is visible. The top bar menu lets you pause GhostType, view session statistics, and adjust language, timing, shortcuts, and excluded apps.
 
-Avec Accent Hold en mode « même touche », [une option](docs/utilisation.md#accents-et-menus-concurrents) permet d’utiliser W ou toute autre lettre pour valider la variante en surbrillance.
+With Accent Hold in same-key mode, you can [confirm a highlighted variant with another letter](docs/usage.md#accents-and-accent-hold).
 
-## Confidentialité et compatibilité
+## Privacy and compatibility
 
-- Le moteur local reçoit jusqu’à 160 caractères avant le curseur. GhostType n’envoie aucun texte sur le réseau et ne conserve aucun journal de frappe.
-- Après deux occurrences, une expression apprise peut être proposée dans les autres fenêtres de la même application, y compris dans des onglets différents d’un navigateur. Les expressions que tu ajoutes manuellement restent dans tes préférences et sont communes aux applications.
-- Les champs déclarés sensibles, les mots de passe signalés et les terminaux reconnus sont exclus. Une application peut mal signaler un champ. Ajoute les applications confidentielles à la liste d’exclusion en cas de doute.
-- La compatibilité dépend du champ. Des tests ont été réalisés dans des champs GTK 3, GTK 4, Qt 6 et Electron. Quand le texte ou le curseur ne sont pas communiqués correctement à GNOME, GhostType peut rester silencieux.
+- The local engine receives up to 160 characters before the cursor. GhostType sends no text over the network and keeps no keystroke log.
+- After two occurrences, a phrase may appear in other windows of the same app, including other browser tabs. Phrases you add manually are saved in your preferences and shared across allowed apps.
+- GhostType skips fields marked as sensitive, reported password fields, and recognized terminals. Apps can misreport fields. Exclude confidential apps when in doubt.
+- Tests cover GTK 3, GTK 4, Qt 6, and Electron fields. Suggestions may be unavailable when an app fails to report text or cursor coordinates to GNOME.
 
-## Contribuer
+## Contributing
 
-Une mauvaise suggestion est un bon point de départ. [Propose un exemple](https://github.com/jude-bayiha/GhostType/issues/new/choose) avec une phrase inventée, le curseur marqué par `|` et la suite que tu attendais. Le [guide de contribution](CONTRIBUTING.md) explique comment ajouter un test et organiser les changements en microcommits.
+[Share a suggestion that missed the mark](https://github.com/jude-bayiha/GhostType/issues/new/choose). Use a made-up sentence, mark the cursor with `|`, and include your expected completion. The [contributing guide](CONTRIBUTING.md) explains how to add a regression test and organize changes into small commits.
 
-## Licences
+## Licenses
 
-Le code original de GhostType est distribué sous [licence MIT](LICENSE) par [Jude Bayiha](https://github.com/jude-bayiha). Les ressources linguistiques conservent leurs licences respectives.
+[Jude Bayiha](https://github.com/jude-bayiha) distributes the original GhostType code under the [MIT License](LICENSE). Language resources retain their own licenses.
 
-| Ressource | Licence et crédits |
+| Resource | License and attribution |
 | --- | --- |
-| Listes de mots issues de wordfreq | [CC BY-SA 4.0](extension/SOURCES.txt) |
-| Fréquences, associations, coefficients et réseaux issus de Tatoeba via ManyThings | [CC BY 2.0 France](extension/TATOEBA.txt) |
-| Formes fléchies issues du lexique de Grammalecte | [MPL 2.0](extension/GRAMMALECTE.txt) |
+| Word lists derived from wordfreq | [CC BY-SA 4.0](extension/SOURCES.txt) |
+| Frequencies, associations, ranking weights, and networks derived from Tatoeba via ManyThings | [CC BY 2.0 France](extension/TATOEBA.txt) |
+| Inflected forms derived from Grammalecte | [MPL 2.0](extension/GRAMMALECTE.txt) |
