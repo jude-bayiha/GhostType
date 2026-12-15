@@ -6,11 +6,11 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
-import {displayDelay,remainingDelay,SessionStats} from './feedback.js?v=10';
-import {Client} from './client.js?v=10';
-import {snapshot, matches, nextState, confirmedBoundary, reflectsKey, firstWord, sameRect, shortcut} from './guard.js?v=10';
+import {displayDelay,remainingDelay,SessionStats} from './feedback.js?v=11';
+import {Client} from './client.js?v=11';
+import {snapshot, matches, nextState, confirmedBoundary, reflectsKey, firstWord, sameRect, shortcut} from './guard.js?v=11';
 
-import {confirmAccent} from './accent.js?v=10';
+import {confirmAccent} from './accent.js?v=11';
 
 const blocked = Clutter.InputContentHintFlags.SENSITIVE_DATA | Clutter.InputContentHintFlags.HIDDEN_TEXT;
 const plain = [Clutter.InputContentPurpose.NORMAL, Clutter.InputContentPurpose.ALPHA];
@@ -21,7 +21,7 @@ const take = new Set(['Right', 'Tab', '<Alt>Right', '<Control>Right', '<Control>
 
 export default class GhostType extends Extension {
     enable() {
-        this.revision = 10;
+        this.revision = 11;
         this.cfg = this.getSettings();
         this.engine = null;
         this.timer = 0;
@@ -37,7 +37,7 @@ export default class GhostType extends Extension {
         const menu = this.indicator.menu;
         const toggle = new PopupMenu.PopupSwitchMenuItem('GhostType', false);
         menu.addMenuItem(toggle);
-        this.status = new PopupMenu.PopupMenuItem('GhostType 5.1 · En attente de saisie', {reactive:false});
+        this.status = new PopupMenu.PopupMenuItem('GhostType 5.2 · En attente de saisie', {reactive:false});
         menu.addMenuItem(this.status);
         toggle.connect('toggled', (_,v) => this.cfg.set_boolean('enabled', v));
         const session=new PopupMenu.PopupSubMenuMenuItem('Statistiques de la session');
@@ -143,7 +143,7 @@ export default class GhostType extends Extension {
 
     _status(message) {
         if (this.storageFailed && this.ready) message='Sauvegarde locale indisponible';
-        const title = 'GhostType 5.1 · ' + message;
+        const title = 'GhostType 5.2 · ' + message;
         if (this.status.label.text !== title) this.status.label.text = title;
     }
 

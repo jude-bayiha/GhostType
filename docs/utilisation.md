@@ -59,13 +59,19 @@ Le moteur reçoit au plus les 160 caractères précédant le curseur via des tub
 
 ### Apprentissage local par application
 
-**L’apprentissage est activé par défaut dans la 4.3.** Une valeur explicitement enregistrée pour le désactiver est respectée lors de la mise à jour. Pour le couper, ouvre le menu GhostType et désactive « Apprentissage local par application ». Tu peux aussi utiliser la section « Habitudes » des préférences.
+**L’apprentissage est activé par défaut depuis la 4.3.** Une valeur explicitement enregistrée pour le désactiver est respectée lors de la mise à jour. Pour le couper, ouvre le menu GhostType et désactive « Apprentissage local par application ». Tu peux aussi utiliser la section « Habitudes » des préférences.
 
 Le moteur compte des groupes de deux à cinq mots connus, une fois l’espace ou la ponctuation de fin confirmé par le champ. Une expression peut être proposée à partir de sa deuxième occurrence. Essaie de saisir deux fois « nous aimons les chats » suivi d’une espace dans un document vide. Puis commence « nous aimons les c » dans la même application. GhostType devrait proposer « hats ».
 
-Les groupes sont conservés uniquement en mémoire, avec une limite globale de 1 500. Le moteur reçoit un numéro temporaire par application. Les différents documents, fenêtres et onglets d’une même application peuvent donc partager une habitude. Certaines applications exposent un identifiant commun à plusieurs fenêtres. Le filtrage écarte notamment les lignes contenant des chiffres, une adresse avec @ ou un chemin avec /. Des mots courants peuvent néanmoins être confidentiels. Désactive l’apprentissage ou exclus l’application concernée avant leur saisie.
+Par défaut, les groupes sont conservés uniquement en mémoire, avec une limite globale de 1 500. Le moteur reçoit un numéro temporaire par application. Les différents documents, fenêtres et onglets d’une même application peuvent donc partager une habitude. Certaines applications exposent un identifiant commun à plusieurs fenêtres. Le filtrage écarte notamment les lignes contenant des chiffres, une adresse avec @ ou un chemin avec /. Des mots courants peuvent néanmoins être confidentiels. Désactive l’apprentissage ou exclus l’application concernée avant leur saisie.
 
-« Effacer les habitudes apprises » vide la mémoire sans désactiver l’apprentissage. La désactivation de l’apprentissage, la mise en pause de GhostType, la relance du moteur et la fermeture de session effacent également les habitudes. Les expressions ajoutées manuellement restent dans les préférences GNOME et sont utilisables dans toutes les applications autorisées.
+### Sauvegarde des habitudes
+
+Dans **Préférences → Habitudes**, « Retenir les habitudes après redémarrage » est désactivé par défaut. L’activer commence une nouvelle mémoire et permet de retrouver les groupes répétés après un redémarrage. Les observations isolées ne sont jamais sauvegardées. Les groupes sont enregistrés en clair avec un compteur et une empreinte SHA-256 de l’identifiant de l’application. L’empreinte est stable et ne rend pas l’application anonyme. Le dossier est privé (0700) et le fichier est réservé à ton compte (0600). L’emplacement est `$XDG_STATE_HOME/ghosttype/habits.json`, généralement `~/.local/state/ghosttype/habits.json`.
+
+La pause, la désactivation de l’apprentissage et la relance du moteur effacent uniquement la mémoire temporaire. Pour effacer aussi le fichier, choisis **Effacer les habitudes apprises** dans le menu, ou désactive la sauvegarde dans les préférences pendant que l’extension est active. Si le menu affiche « Sauvegarde locale indisponible », vérifie le fichier et les permissions. GhostType continue à proposer des mots sans écraser un fichier illisible.
+
+Les expressions ajoutées manuellement restent dans les préférences GNOME et sont utilisables dans toutes les applications autorisées.
 
 
 ## Si aucune proposition n’apparaît
@@ -88,23 +94,23 @@ gnome-extensions install --force ./ghosttype.shell-extension.zip
 Ferme puis rouvre ta session et vérifie l’état de GhostType. Les paramètres GNOME sont conservés. Le menu « Recharger le moteur » ne recharge que le processus linguistique.
 
 <details>
-<summary>Option avancée pour passer à la version 5.1 sans fermer la session</summary>
+<summary>Option avancée pour passer à la version 5.2 sans fermer la session</summary>
 
-Cette procédure est propre à la version 5.1. Elle suppose que GhostType est déjà actif et que les nouveaux fichiers sont installés. Vérifie la provenance du paquet avant d’exécuter du code dans la console GNOME.
+Cette procédure est propre à la version 5.2. Elle suppose que GhostType est déjà actif et que les nouveaux fichiers sont installés. Vérifie la provenance du paquet avant d’exécuter du code dans la console GNOME.
 
 Ouvre la console Looking Glass avec Alt + F2, saisis `lg` et valide. Exécute la ligne suivante puis ferme la console avec Échap.
 
 ```js
-await (await import(Main.extensionManager.lookup('ghosttype@local').dir.get_uri()+'/activer.js?v=10')).activer()
+await (await import(Main.extensionManager.lookup('ghosttype@local').dir.get_uri()+'/activer.js?v=11')).activer()
 ```
 
-Le menu doit afficher « GhostType 5.1 ». « Recharger le moteur » seul actualise uniquement le processus linguistique. Un ancien client recharge le classement, mais l’anticipation et l’apprentissage par application exigent la nouvelle interface. Le gestionnaire GNOME peut conserver le numéro de la version initiale jusqu’à la prochaine session. Les réglages sont conservés et les compteurs temporaires repartent de zéro.
+Le menu doit afficher « GhostType 5.2 ». « Recharger le moteur » seul actualise uniquement le processus linguistique. Un ancien client recharge le classement, mais l’anticipation et l’apprentissage par application exigent la nouvelle interface. Le gestionnaire GNOME peut conserver le numéro de la version initiale jusqu’à la prochaine session. Les réglages sont conservés et les compteurs temporaires repartent de zéro.
 
 </details>
 
 ## Désactiver ou désinstaller
 
-Pour une pause temporaire, utilise l’interrupteur du menu GhostType. Pour désactiver l’extension, exécute `gnome-extensions disable ghosttype@local`. Pour la désinstaller, utilise `gnome-extensions uninstall ghosttype@local`. Les expressions saisies manuellement dans les préférences peuvent persister après la désinstallation. Efface-les avant de retirer GhostType si tu souhaites les supprimer.
+Pour une pause temporaire, utilise l’interrupteur du menu GhostType. Pour désactiver l’extension, exécute `gnome-extensions disable ghosttype@local`. Pour supprimer aussi les habitudes enregistrées, efface-les dans le menu avant de désactiver l’extension. Pour la désinstaller, utilise `gnome-extensions uninstall ghosttype@local`. Les expressions saisies manuellement dans les préférences peuvent persister après la désinstallation. Efface-les avant de retirer GhostType si tu souhaites les supprimer.
 
 ## Accents et menus concurrents
 
