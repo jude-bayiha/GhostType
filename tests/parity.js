@@ -5,7 +5,7 @@ const before=await model(ARGV[0]??'.build/v3');
 const after=await model('extension');
 let calls=0,errors=0;
 function compare(...args) {
-    // Comparer les décisions linguistiques indépendamment du délai.
+    // Compare language decisions independently of timing.
     const fields=['insert','replace'];
     const a=JSON.stringify(before.predict(...args),fields);
     const b=JSON.stringify(after.predict(...args),fields);
@@ -39,5 +39,5 @@ for (const lang of ['fr','en','auto']) {
         compare(head+word,lang);
     }
 }
-if (errors) throw Error(errors+' divergences sur '+calls);
-print(calls,'prédictions identiques');
+if (errors) throw Error(errors+' mismatches out of '+calls);
+print(calls,'identical predictions');

@@ -3,7 +3,7 @@ import GLib from 'gi://GLib';
 import {Client} from '../extension/client.js';
 
 function check(value) {
-    if (!value) throw Error('Échec du test de communication');
+    if (!value) throw Error('Communication test failed');
 }
 const real=Gio.File.new_for_commandline_arg('extension');
 let errors=0;
@@ -27,8 +27,7 @@ try {
         client.learn('nous aimons les chats ');
         check(!await cats());
     }
-    // Une observation et une requête peuvent partager un message tout
-    // en provenant de deux applications différentes.
+    // One message can carry an observation and a request from two different applications.
     for (let i=0;i<2;i++) {
         client.predict('Je travaille ac',()=>{});
         client.learn('nous aimons les chats ',1);
@@ -66,4 +65,4 @@ try {
 } finally {
     fake.close();
 }
-print('Communication non bloquante et arrêt du moteur vérifiés');
+print('Verified nonblocking communication and engine shutdown');

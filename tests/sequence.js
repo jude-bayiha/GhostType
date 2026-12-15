@@ -14,12 +14,12 @@ for (const [text,answer] of [
     const result=engine.predict(text);
     check(result?.insert===answer && !result.replace,text+' '+JSON.stringify(result));
 }
-check(firstWord(engine.suggest('Si tu as '))==='besoin','Validation partielle');
-check(engine.suggest('Si tu as ','fr',['si tu as encore faim'])==='encore faim','Priorité');
-check(engine.suggest("une faute d'")==='','Apostrophe isolée');
+check(firstWord(engine.suggest('Si tu as '))==='besoin','Partial acceptance');
+check(engine.suggest('Si tu as ','fr',['si tu as encore faim'])==='encore faim','Priority');
+check(engine.suggest("une faute d'")==='','Isolated apostrophe');
 check(!engine.suggest('https://exemple.org/la-plupart'),'URL');
 const table={'une phrase':[['sans',30]],'une phrase sans':[['fin',22]],'phrase sans fin':[['sans',50]]};
-check(continuation(table,['une','phrase'],'fr')==='sans fin','Boucle');
+check(continuation(table,['une','phrase'],'fr')==='sans fin','Loop');
 table['une phrase'].push(['courte',22]);
-check(!continuation(table,['une','phrase'],'fr'),'Ambiguïté');
-print('Suites de plusieurs mots et refus des suites ambiguës vérifiés');
+check(!continuation(table,['une','phrase'],'fr'),'Ambiguity');
+print('Verified multiword suggestions and suppression of ambiguous continuations');

@@ -38,4 +38,4 @@ check(stats.completed,2);
 check(stats.saved,14);
 check(Object.values(stats).every(Number.isInteger),true);
 check(stats.lines().length,4);
-print('Délais adaptatifs et compteurs vérifiés');
+print('Verified adaptive delays and session counters');

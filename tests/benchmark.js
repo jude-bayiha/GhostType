@@ -1,5 +1,5 @@
-// Chaque lancement repart d’un nouveau moteur et rejoue le test de client.js.
-// Temps en microsecondes, hors démarrage, réglages GNOME et rendu de l’aperçu.
+// Start with a fresh engine and replay the client.js test. Report microseconds excluding startup,
+// GNOME settings, and preview rendering.
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {model} from './model.js';
@@ -29,7 +29,7 @@ function direct(name,batch) {
 }
 
 const start=now();
-const client=new Client(dir,()=>{throw Error('Moteur arrêté');});
+const client=new Client(dir,()=>{throw Error('Engine stopped');});
 const predict=text=>new Promise(resolve=>client.predict(text,resolve));
 async function roundtrip(name,batch) {
     const times=[];
@@ -43,11 +43,11 @@ async function roundtrip(name,batch) {
 try {
     client.configure(settings);
     await client.loading;
-    if (!client.ready) throw Error('Démarrage impossible');
+    if (!client.ready) throw Error('Startup failed');
     stats.startup=[now()-start];
     await predict('je travaille ac');
     for (const text of ['Je travaille ac','Je travaille act','Je travaille actu']) {
-        client.predict(text,()=>{throw Error('Réponse obsolète');});
+        client.predict(text,()=>{throw Error('Stale response');});
         client.discard();
     }
     await predict('La situation act');
@@ -56,7 +56,7 @@ try {
     client.configure(settings);
     await roundtrip('client510',original);
     await roundtrip('client2040',distinct);
-    // Dans les deux versions du processus, le texte vide court-circuite predict.
+    // Both worker versions skip predict for empty input.
     await roundtrip('empty510',Array(510).fill(''));
 } finally {
     client.close();

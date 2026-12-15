@@ -49,8 +49,8 @@ check(contextTail('texte',6,6),null);
 check(shortcut('Tab','Tab',0),true);
 check(shortcut('Tab','Tab',1),false);
 check(shortcut('Tab','Tab',4),false);
-// Les mots complets « actu », « actuel » et « actuelle » ne doivent pas
-// interrompre l’aperçu de l’adverbe quand la syntaxe le privilégie.
+// Keep the adverb preview across the complete words “actu”, “actuel”, and “actuelle” when the
+// syntax favors it.
 for (const start of ['Je travaille ','Cela fonctionne ','Je suis ','Nous sommes ','Ça marche ']) {
     const word='actuellement';
     for (let n=2;n<word.length;n++)
@@ -102,4 +102,4 @@ check(snapshot('Je travaille ac\u200b, ici',15,15).inline,false);
 check(snapshot('Je travaille ac'+'\u200b'.repeat(12)+'mot',15,15),null);
 check(model.suggest('src/extension'), '');
 check(model.suggest('moi@exemple.fr'), '');
-print('Reprise après un chemin et sentinelles des champs éditables vérifiées');
+print('Verified recovery after paths and editable field sentinels');

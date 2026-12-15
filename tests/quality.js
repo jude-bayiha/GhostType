@@ -1,6 +1,6 @@
 import GLib from 'gi://GLib';
-// Scénarios écrits pour le test. Le séparateur précède le mot visé.
-// Les cas difficiles restent dans le jeu de référence, même en cas d’échec.
+// Custom test scenarios. The separator precedes the target word. Keep difficult cases in the
+// baseline even when they fail.
 import {model} from './model.js';
 
 const targets=[
@@ -61,7 +61,7 @@ function evaluate(predict,goals,negative) {
                 found=true;
                 hit++;
                 early+=n;
-                // Une seule validation par mot, avec Tab ou la flèche droite.
+                // Count a single acceptance per word using Tab or Right Arrow.
                 saved+=letters.length-n-1;
             }
         }
@@ -79,21 +79,21 @@ function evaluate(predict,goals,negative) {
         incorrect:shown-correct,falseAlarms,stops:negative.length};
 }
 
-// Une seule offre exacte acceptée sur « abcd », même si elle reste disponible.
+// Count only one exact suggestion for “abcd” even if it stays available.
 const control=evaluate(s=>s==='a'?{insert:'bcd'}:s==='ab'?{insert:'cd'}:
     s==='stop'?{insert:'x'}:null,['|abcd','|é'],['stop']);
 if (control.saved!==2 || control.total!==5 || control.hit!==1 || control.early!==1 ||
     control.correct!==2 || control.incorrect!==1 || control.attempts!==6)
-    throw Error('Comptage incorrect');
+    throw Error('Incorrect counts');
 const multiple=evaluate(()=>({insert:'train de'}),['Il est en |train'],[]);
-if (multiple.correct!==0 || multiple.firstCorrect!==1) throw Error('Comptage des suites longues');
+if (multiple.correct!==0 || multiple.firstCorrect!==1) throw Error('Incorrect multiword counts');
 const engine=await model(ARGV[0]??'extension');
 const sample=ARGV[1] && ARGV[1]!=='--json' ? JSON.parse(new TextDecoder().decode(GLib.file_get_contents(ARGV[1])[1])) : null;
 const predict=text=>engine.predict(text);
 const groups=sample ? [['fr',sample.fr,[]],['en',sample.en,[]],['total',[...sample.fr,...sample.en],[]]] :
-    [['exemples',targets,stops]];
-const fraction=(n,d)=>d ? (n/d).toFixed(2).replace('.',',') : '—';
-const percent=(n,d)=>d ? fraction(100*n,d)+' %' : '—';
+    [['examples',targets,stops]];
+const fraction=(n,d)=>d ? (n/d).toFixed(2) : '—';
+const percent=(n,d)=>d ? fraction(100*n,d)+'%' : '—';
 for (const [name,goals,negative] of groups) {
     const r=evaluate(predict,goals,negative);
     if (ARGV.includes('--json')) {
@@ -101,13 +101,13 @@ for (const [name,goals,negative] of groups) {
         continue;
     }
     print(name);
-    print(r.targets,'mots cibles, dont',r.hit,'trouvés au moins une fois');
-    print('Précision stricte',r.correct,'sur',r.shown,percent(r.correct,r.shown));
-    print('Premier mot exact',r.firstCorrect,'sur',r.shown,percent(r.firstCorrect,r.shown));
-    print('Frappes évitables',r.saved,'sur',r.total,percent(r.saved,r.total));
-    print('Première offre exacte après',fraction(r.early,r.hit),'lettres en moyenne');
-    print('Offres hors cible',r.incorrect,'sur',r.attempts,'positions',percent(r.incorrect,r.attempts));
-    if (r.stops) print('Dont',r.falseAlarms,'sur',r.stops,'cas où aucune suite n’est attendue');
+    print(r.targets,'target words,',r.hit,'matched at least once');
+    print('Exact completion accuracy',r.correct,'of',r.shown,percent(r.correct,r.shown));
+    print('First-word accuracy',r.firstCorrect,'of',r.shown,percent(r.firstCorrect,r.shown));
+    print('Potential keystrokes saved',r.saved,'of',r.total,percent(r.saved,r.total));
+    print('First exact suggestion after',fraction(r.early,r.hit),'letters on average');
+    print('Incorrect suggestions',r.incorrect,'of',r.attempts,'positions',percent(r.incorrect,r.attempts));
+    if (r.stops) print('Including',r.falseAlarms,'of',r.stops,'cases where no suggestion was expected');
     for (const [key,{hits,offers}] of Object.entries(r.levels))
-        print('Confiance',key,hits,'sur',offers,percent(hits,offers));
+        print('Confidence',key,hits,'of',offers,percent(hits,offers));
 }

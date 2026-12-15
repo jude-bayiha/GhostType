@@ -1,4 +1,4 @@
-// Champ synthétique dans un environnement de test isolé.
+// Synthetic input field in an isolated test environment.
 const {app,BrowserWindow}=require('electron');
 let win;
 app.whenReady().then(()=>{

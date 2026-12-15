@@ -1,4 +1,4 @@
-// Moteur factice pour vérifier les lectures partielles et l’arrêt inattendu.
+// Mock engine for partial reads and unexpected shutdowns.
 import Gio from 'gi://Gio';
 import GioUnix from 'gi://GioUnix';
 import GLib from 'gi://GLib';

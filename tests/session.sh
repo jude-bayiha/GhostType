@@ -5,13 +5,13 @@ accent="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions/accent-hold@
 HOME=$(mktemp -d)
 export HOME
 cleanup_test_home() {
-    # Le portail et le cache Mesa peuvent encore terminer leurs écritures.
+    # The portal and Mesa cache may still be writing.
     for i in {1..30}; do
         if ! mountpoint -q "$HOME/run/doc" &&
             rm -rf --one-file-system -- "$HOME" 2>/dev/null; then return 0; fi
         sleep 0.1
     done
-    echo "Impossible de supprimer le profil temporaire $HOME" >&2
+    echo "Could not remove temporary profile $HOME" >&2
     return 1
 }
 trap cleanup_test_home EXIT
@@ -26,7 +26,7 @@ if [ -f "$dest/metadata.json" ]; then glib-compile-schemas "$dest/schemas"; fi
 cp tests/probe.js "$dest"
 sed -i '1i import {probe} from "./probe.js";' "$dest/extension.js"
 sed -i '/^    enable() {/a\        probe(this).catch(logError);' "$dest/extension.js"
-# Vérifier le vrai panneau de préférences dans le profil temporaire.
+# Check the actual preferences panel in the temporary profile.
 sed -i '1i import GLib from "gi://GLib";' "$dest/prefs.js"
 sed -i '/^        const save=toggle(memory/r tests/prefs-check.js' "$dest/prefs.js"
 if test -d "$accent"; then

@@ -15,8 +15,8 @@ for (const [text,expected] of [
 ]) check(e.suggest(text)===expected,text+' → '+e.suggest(text));
 for (const previous of ['Le clavier.\n','Le clavier. Autre sujet. ','Le clavier 123. ',
     'Le clavier. '+' '.repeat(162),'Mon clavier secret. ','Le clavier de moi@example.net. '])
-    check(e.suggest(previous+sample)===e.suggest(sample),'Fuite de contexte '+previous);
-check(e.suggest('Mon clavier est cassé. '+sample,'fr',[sample+'mon écran'])==='mon écran','Priorité');
-check(e.suggest('Le clavier. Je veux jouer au football')==='','Limite du mot');
-check(e.suggest('Le clavier. Un billet de tr')==='ain','Contexte immédiat');
-print('Contexte de la phrase précédente, bornes et priorités vérifiés');
+    check(e.suggest(previous+sample)===e.suggest(sample),'Context leak '+previous);
+check(e.suggest('Mon clavier est cassé. '+sample,'fr',[sample+'mon écran'])==='mon écran','Priority');
+check(e.suggest('Le clavier. Je veux jouer au football')==='','Word boundary');
+check(e.suggest('Le clavier. Un billet de tr')==='ain','Immediate context');
+print('Verified previous sentence context, boundaries, and priorities');

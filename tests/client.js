@@ -4,9 +4,9 @@ import {samples} from './corpus.js';
 
 const dir=Gio.File.new_for_commandline_arg(ARGV[0]??'extension');
 const {Client}=await import(dir.get_uri()+'/client.js');
-const client=new Client(dir,()=>{throw Error('Moteur arrêté');});
+const client=new Client(dir,()=>{throw Error('Engine stopped');});
 const predict = text=>new Promise(resolve=>client.predict(text,resolve));
-const assert = yes=>{if (!yes) throw Error('Réponse inattendue');};
+const assert = yes=>{if (!yes) throw Error('Unexpected response');};
 const settings={lang:'auto',learn:false,phrases:[]};
 try {
     client.configure(settings);
@@ -29,7 +29,7 @@ try {
         timings.push((GLib.get_monotonic_time()-start)/1000);
     }
     timings.sort((a,b)=>a-b);
-    print('Moteur local, 510 allers-retours en ms, médiane',timings[255],'p95',timings[484],'max',timings.at(-1));
+    print('Local engine, 510 round trips in ms, median',timings[255],'p95',timings[484],'max',timings.at(-1));
 } finally {
     client.close();
 }

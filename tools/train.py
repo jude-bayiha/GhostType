@@ -46,7 +46,7 @@ def extract():
         goals = examples(archive.read('fra.txt').decode('utf-8').splitlines())
     print(sum(map(len, goals.values())), 'targets', flush=True)
     with tempfile.TemporaryDirectory() as directory:
-        sample = Path(directory) / 'cibles.json'
+        sample = Path(directory) / 'targets.json'
         sample.write_text(json.dumps(goals, ensure_ascii=False), encoding='utf-8')
         with tempfile.TemporaryFile() as output:
             subprocess.run(['gjs', '-m', 'tools/candidates.js', str(sample)],

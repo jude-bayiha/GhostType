@@ -12,7 +12,7 @@ mkdir -p "$extensions/demo@local"
 cp -r "$base/ghosttype@local" "$HOME/"
 cp -r "$base/accent-hold@griffit.gmail.com" "$extensions/"
 cd "$extensions/demo@local"
-echo '{"name":"Essai","description":"Essai local","uuid":"demo@local","shell-version":["51"]}' > metadata.json
+echo '{"name":"Test","description":"Local test","uuid":"demo@local","shell-version":["51"]}' > metadata.json
 cat > extension.js <<'JS'
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';

@@ -23,7 +23,7 @@ for (const [phrase,suffix] of [
     ['Le train entre en ga','re'],
     ['I need to book a fl','ight'],
     ['I will play the pi','ano'],
-    // Ces deux relations viennent du corpus, sans règle éditoriale.
+    // Both associations come from the corpus without handwritten rules.
     ['La voiture est en pa','nne'],
     ['The phone keeps rin','ging'],
 ]) {
@@ -43,19 +43,19 @@ for (const [head,word,start] of [
     }
     check(engine.predict(head+word),null,head+word);
 }
-check(engine.suggest('IL FAUT UN BILLET DE TR'),'AIN','majuscules');
-check(engine.suggest('Une faute d’o','en'),engine.suggest('o','en'),'langue forcée');
+check(engine.suggest('IL FAUT UN BILLET DE TR'),'AIN','uppercase');
+check(engine.suggest('Une faute d’o','en'),engine.suggest('o','en'),'forced language');
 check(engine.suggest('Un billet de tr','auto',['un billet de transport spécial']),
-    'ansport spécial','expression personnelle prioritaire');
-check(engine.suggest('Le mécanicien. Notre mo'),engine.suggest('Notre mo'),'limite de phrase');
-check(engine.predict('https://exemple.org/billet/tr'),null,'adresse');
-check(engine.predict('Un probleme')?.replace,'probleme','validation de correction');
+    'ansport spécial','custom phrase priority');
+check(engine.suggest('Le mécanicien. Notre mo'),engine.suggest('Notre mo'),'sentence boundary');
+check(engine.predict('https://exemple.org/billet/tr'),null,'URL');
+check(engine.predict('Un probleme')?.replace,'probleme','correction acceptance');
 
-// Pas de données apprises à une lettre, pas de bonus doublé en cas de répétition.
+// Ignore learned data for single letters and avoid double bonuses for repeated phrases.
 const links={voiture:[['panne',35]]};
-check(associations(links,'fr',['voiture'],'','p'),null,'indice faible');
-check(associations(links,'fr',['voiture','voiture'],'','pa').get('panne'),3.5,'répétition');
-check(associations(links,'fr',['billet','de'],'','t'),null,'plusieurs suites possibles');
+check(associations(links,'fr',['voiture'],'','p'),null,'weak cue');
+check(associations(links,'fr',['voiture','voiture'],'','pa').get('panne'),3.5,'repetition');
+check(associations(links,'fr',['billet','de'],'','t'),null,'multiple possible continuations');
 for (const [text,replace,insert] of [
     ['Je veux apprendre à jouer au pia','au pia','du piano'],
     ['Elle joue du football','du football','au football'],
@@ -68,18 +68,18 @@ for (const [text,replace,insert] of [
 }
 check(engine.suggest('Il veut jouer au pi')==='ano',false,'instrument');
 check(engine.suggest('Il joue du fo')==='otball',false,'sport');
-check(!!engine.predict('Le club du football')?.replace,false,'hors construction');
-check(!!engine.predict('Il joue du vio')?.replace,false,'plusieurs instruments');
+check(!!engine.predict('Le club du football')?.replace,false,'outside the construction');
+check(!!engine.predict('Il joue du vio')?.replace,false,'multiple instruments');
 
 for (const lang of ['fr','en']) {
     const data=engine.semantic[lang];
-    if (!Object.keys(data).length) throw Error('Table vide');
+    if (!Object.keys(data).length) throw Error('Empty table');
     for (const [cue,list] of Object.entries(data)) {
         if (!engine.ranks[lang].has(cue) || list.length>20) throw Error(cue);
         for (const [word,weight] of list) {
             if (!engine.ranks[lang].has(word) || !Number.isInteger(weight) || weight<16 || weight>65)
-                throw Error('Association invalide '+word);
+                throw Error('Invalid association '+word);
         }
     }
 }
-print('Associations, choix de la langue et stabilité des suites vérifiés');
+print('Verified associations, language selection, and stable continuations');

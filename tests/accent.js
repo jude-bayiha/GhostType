@@ -1,5 +1,5 @@
 import {confirmAccent} from '../extension/accent.js';
-function check(ok) { if (!ok) throw Error('Validation d’accent incorrecte'); }
+function check(ok) { if (!ok) throw Error('Invalid accent confirmation'); }
 let choices=0, committed=0;
 const hold={
     _machine:{state:'open',index:1,held:18,candidates:['é','è','ê'],
@@ -17,7 +17,7 @@ for (const state of [{shortcut:true},{modifier:true},{release:true},
 for (const other of [null,{}, {...hold,_pickMode:'release'}, {...hold,_popup:null}])
     check(!confirmAccent(other,1,17,{}));
 check(choices===27 && committed===choices);
-print('Accent Hold, navigation, 25 autres lettres et Maj vérifiées');
+print('Verified Accent Hold navigation, all 25 other letters, and Shift');
 
 import {model} from './model.js';
 const engine=await model('extension');
@@ -37,7 +37,7 @@ for (const text of ['Il a','Elle a ','On a','Jean a','Il a fini','un ami ou','I 
 check(!engine.predict('a','en')?.replace);
 check(engine.suggest('Je vais à l’écol')==='e');
 check(engine.suggest('Je vais à l’e\u0301col')==='e');
-print('Accents, élisions, casse, ambiguïtés et saisie décomposée vérifiés');
+print('Verified accents, elisions, case, ambiguous words, and decomposed input');
 for (const [text,expected] of [['le mome','nt'],['je dois alle','r'],['une ca','rte']])
     check(engine.suggest(text)===expected && !engine.predict(text).replace);
 check(engine.suggest('Un billet de trai')==='n');

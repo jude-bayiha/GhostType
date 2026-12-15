@@ -3,7 +3,7 @@ import {model} from './model.js';
 import {inputs} from './corpus.js';
 
 function check(ok) {
-    if (!ok) throw Error('État anticipé incorrect');
+    if (!ok) throw Error('Incorrect predicted state');
 }
 const prior=snapshot('😀 été, ici',5,5);
 const next=nextState(prior,{insert:'sion'});
@@ -33,4 +33,4 @@ for (const text of inputs(engine.contexts,2040)) {
     }
 }
 check(used>0 && used<requests);
-print('2040 réponses identiques,',used,'anticipations utilisées sur',requests);
+print('2,040 identical responses,',used,'prefetch hits out of',requests);

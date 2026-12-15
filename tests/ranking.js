@@ -10,15 +10,15 @@ for (let n=1;n<=list.length;n++) {
     const values=list.slice(0,n);
     const actual=shortlist(values);
     const expected=values.sort((a,b)=>b.score-a.score).slice(0,5);
-    check(expected.length===actual.length && expected.every((v,i)=>v===actual[i]),'Ordre instable');
+    check(expected.length===actual.length && expected.every((v,i)=>v===actual[i]),'Unstable order');
 }
 const a={primary:true,frequency:2,syntax:4,n:0,logCount:0,bias:0,semantic:0,french:true};
 const b={...a,frequency:6,n:3,logCount:7};
-check(weights.length===features(a).length*3 && weights.every(Number.isFinite),'Coefficients');
-check(choose([a,b],3,'')===b,'Indice contextuel inutilisé');
+check(weights.length===features(a).length*3 && weights.every(Number.isFinite),'Weights');
+check(choose([a,b],3,'')===b,'Context signal ignored');
 for (const delta of [{primary:false},{syntax:1},{strong:true},{n:0}])
-    check(choose([a,{...b,...delta}],3,'')===a,'Priorité perdue');
-check(choose([a,b],0,'')===a && choose([a,b],4,"l'")===a,'Début protégé');
+    check(choose([a,{...b,...delta}],3,'')===a,'Lost priority');
+check(choose([a,b],0,'')===a && choose([a,b],4,"l'")===a,'Protected prefix');
 
 const engine=await model('extension');
 for (const [text,extra] of [
@@ -27,5 +27,5 @@ for (const [text,extra] of [
     ['Je veux apprendre à jouer au football',''], ['I am cu','rrently'],
 ]) check(engine.suggest(text)===extra,text);
 check(engine.suggest('Peux-tu changer la photo de ton pr','fr',
-    ['la photo de ton projet'])==='ojet','Expression personnelle ignorée');
-print('Reclassement bilingue et priorités vérifiés');
+    ['la photo de ton projet'])==='ojet','Custom phrase ignored');
+print('Verified bilingual reranking and priorities');
