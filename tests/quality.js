@@ -41,7 +41,7 @@ function evaluate(predict,goals,negative) {
         group.offers++;
         if (exact) group.hits++;
     }
-    let attempts=0, shown=0, correct=0, saved=0, total=0, hit=0, early=0, falseAlarms=0;
+    let attempts=0, shown=0, correct=0, firstCorrect=0, saved=0, total=0, hit=0, early=0, falseAlarms=0;
     for (const entry of goals) {
         const [head,goal]=entry.split('|');
         const letters=Array.from(goal);
@@ -53,6 +53,7 @@ function evaluate(predict,goals,negative) {
             if (!result) continue;
             shown++;
             const exact=!result.replace && result.insert===letters.slice(n).join('');
+            if (!result.replace && result.insert.split(' ',1)[0]===letters.slice(n).join('')) firstCorrect++;
             classify(result,exact);
             if (!exact) continue;
             correct++;
@@ -74,7 +75,7 @@ function evaluate(predict,goals,negative) {
             falseAlarms++;
         }
     }
-    return {levels,targets:goals.length,attempts,shown,correct,total,saved,hit,early,
+    return {levels,targets:goals.length,attempts,shown,correct,firstCorrect,total,saved,hit,early,
         incorrect:shown-correct,falseAlarms,stops:negative.length};
 }
 
@@ -84,6 +85,8 @@ const control=evaluate(s=>s==='a'?{insert:'bcd'}:s==='ab'?{insert:'cd'}:
 if (control.saved!==2 || control.total!==5 || control.hit!==1 || control.early!==1 ||
     control.correct!==2 || control.incorrect!==1 || control.attempts!==6)
     throw Error('Comptage incorrect');
+const multiple=evaluate(()=>({insert:'train de'}),['Il est en |train'],[]);
+if (multiple.correct!==0 || multiple.firstCorrect!==1) throw Error('Comptage des suites longues');
 const engine=await model(ARGV[0]??'extension');
 const sample=ARGV[1] && ARGV[1]!=='--json' ? JSON.parse(new TextDecoder().decode(GLib.file_get_contents(ARGV[1])[1])) : null;
 const predict=text=>engine.predict(text);
@@ -100,6 +103,7 @@ for (const [name,goals,negative] of groups) {
     print(name);
     print(r.targets,'mots cibles, dont',r.hit,'trouvés au moins une fois');
     print('Précision stricte',r.correct,'sur',r.shown,percent(r.correct,r.shown));
+    print('Premier mot exact',r.firstCorrect,'sur',r.shown,percent(r.firstCorrect,r.shown));
     print('Frappes évitables',r.saved,'sur',r.total,percent(r.saved,r.total));
     print('Première offre exacte après',fraction(r.early,r.hit),'lettres en moyenne');
     print('Offres hors cible',r.incorrect,'sur',r.attempts,'positions',percent(r.incorrect,r.attempts));
