@@ -8,7 +8,7 @@ Try `Mon clavier est en panne. Je rencontre un problème avec` followed by a spa
 - **5.0** uses two neural networks to compare candidate words using the four preceding words. Training covered 1,026,032 French and 815,913 English positions. The quantized matrices and vocabularies occupy 864,053 bytes in JSON.
 - **5.1** uses corpus frequencies to suggest up to three words after a space. Built-in phrases cover common requests.
 - **5.2** adds optional per-app storage for repeated phrases.
-- **6.0** can use nouns and associations from earlier in the line to break ties. The engine recognizes constructions such as *problème avec* and adapts the possessive to an item mentioned earlier. A newline ends this context. The model and rules use the current field, with no access to previous documents.
+- **6.0** can use nouns and associations from earlier in the line to break ties. The engine recognizes constructions such as *problème avec* and adapts the possessive to an item mentioned earlier. A newline ends this context. The model and rules use the current field, without contacting a remote service. The linear ranker was retrained on 46,201 positions.
 
 For earlier changes, see [semantic associations in 4.0](semantics.md) and [ranking in 4.3](ranking.md).
 
@@ -31,7 +31,7 @@ All targets are in the lexicon. The older frequency tables used the full corpus.
 
 ## Response time and compatibility
 
-Five alternating runs on the same machine with 2,040 requests per run and version gave median worker round trips of 128 µs in 4.3 and 151 µs in 6.0. The 95th percentiles were 278 and 339 µs. These measurements exclude display, prefetching, and disk writes. They show no tenfold speedup.
+Five alternating runs on the same machine with 2,040 requests per run and version gave median worker round trips of 128 µs in 4.3 and 151 µs in 6.0. The 95th percentiles were 278 and 339 µs. These measurements exclude display, prefetching, and disk writes. They show no tenfold speedup. In a separate simulation, 805 of 858 prefetched responses were reused. All 2,040 predictions matched on-demand results.
 
 Integration tests run in temporary GNOME 51 profiles with GTK 3, GTK 4, Qt 6, and Electron fields. The Electron test uses a synthetic editor with the T3 Code runtime. Live conversations still need validation. An app that fails to report text or cursor position may receive no suggestions.
 
