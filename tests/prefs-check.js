@@ -5,6 +5,11 @@
         learning.active=mode;
         if (settings.get_boolean('learn')!==mode) throw Error('Réglage apprentissage non transmis');
     }
+    if (save.active) throw Error('Sauvegarde active sans accord');
+    for (const value of [true,false]) {
+        save.active=value;
+        if (settings.get_boolean('persist')!==value) throw Error('Réglage de sauvegarde non transmis');
+    }
     const initial=adaptive.active;
     const duration=delay.value;
     for (const mode of [true,false,true]) {

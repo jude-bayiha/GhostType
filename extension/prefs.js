@@ -51,8 +51,10 @@ export default class GhostPreferences extends ExtensionPreferences {
         const accent=toggle(group('Accent Hold','En mode « même touche », la lettre maintenue et les flèches parcourent les variantes. Échap annule.'),
             'Valider la variante avec une autre touche','accent-confirm');
         accent.subtitle='La touche de validation ne sera pas écrite. Les raccourcis restent disponibles.';
-        const memory = group('Habitudes','Activé par défaut. Après deux occurrences, des groupes de deux à cinq mots connus peuvent être proposés dans la même application. Cette mémoire locale est effacée à la désactivation ou en fin de session.');
+        const memory = group('Habitudes','Activé par défaut. Après deux occurrences, des groupes de deux à cinq mots connus peuvent être proposés dans la même application. Par défaut, ces habitudes restent en mémoire pendant la session.');
         const learning=toggle(memory,'Apprentissage local par application','learn');
+        const save=toggle(memory,'Retenir les habitudes après redémarrage','persist');
+        save.subtitle='Enregistre en clair les expressions répétées dans un fichier privé du compte. Désactiver cette option supprime le fichier lorsque GhostType est actif.';
         lines(group('Mes expressions','Une expression par ligne, à partir de deux mots. Ces expressions sont enregistrées dans tes réglages.'),'phrases');
         lines(group('Applications exclues','Un identifiant par ligne, par exemple org.gnome.TextEditor. Les champs signalés comme sensibles restent exclus.'),'excluded');
     }

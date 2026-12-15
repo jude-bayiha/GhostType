@@ -71,6 +71,9 @@ export default class GhostType extends Extension {
             this.enabled = this.cfg.get_boolean('enabled');
             this.confirmAccent = this.cfg.get_boolean('accent-confirm');
             this.learn = this.cfg.get_boolean('learn');
+            const persist=this.cfg.get_boolean('persist');
+            if (this.persist!==persist) this.applications.clear();
+            this.persist=persist;
             this.excluded = this.cfg.get_strv('excluded').map(id=>id.toLowerCase());
             this.lang = this.cfg.get_string('language');
             this.phrases = this.cfg.get_strv('phrases');
@@ -107,7 +110,7 @@ export default class GhostType extends Extension {
     _configure() {
         const learn=this.learn && this.enabled;
         if (!learn) this.applications.clear();
-        this.engine?.configure({lang:this.lang,learn,phrases:this.phrases});
+        this.engine?.configure({lang:this.lang,learn,persist:this.persist,phrases:this.phrases});
     }
 
     _start() {
@@ -123,6 +126,12 @@ export default class GhostType extends Extension {
         try {
             const engine=new Client(this.dir,failed);
             this.engine=engine;
+            this.storageFailed=false;
+            engine.onStorage=failed=>{
+                if (this.engine!==engine || this.storageFailed===failed) return;
+                this.storageFailed=failed;
+                this._status('Prêt');
+            };
             this._configure();
             this.loading=engine.loading.then(()=>{
                 if (this.engine!==engine || !engine.ready) return;
@@ -133,6 +142,7 @@ export default class GhostType extends Extension {
     }
 
     _status(message) {
+        if (this.storageFailed && this.ready) message='Sauvegarde locale indisponible';
         const title = 'GhostType 5.1 · ' + message;
         if (this.status.label.text !== title) this.status.label.text = title;
     }
@@ -268,11 +278,14 @@ export default class GhostType extends Extension {
     }
 
     _expect(before,separator,continuation,expected,prepared=null) {
-        // L’identifiant de l’application reste dans le Shell. Le moteur
-        // connaît uniquement un numéro temporaire, propre à cette session.
+        // Un numéro temporaire en mémoire ou, sur demande, une empreinte
+        // stable pour retrouver les groupes après redémarrage.
         const win=global.display.focus_window;
         const id=this.learn && applicationId(win);
-        if (id && !this.applications.has(id)) this.applications.set(id,this.applications.size+1);
+        if (id && !this.applications.has(id)) {
+            this.applications.set(id,this.persist ?
+                GLib.compute_checksum_for_string(GLib.ChecksumType.SHA256,id,-1) : this.applications.size+1);
+        }
         const scope=id ? this.applications.get(id) : undefined;
         this.pending={win,scope,focus:this.im.currentFocus,
             rect:this.im._cursorRect,before,separator,continuation,expected,prepared,until:GLib.get_monotonic_time()+650000};
