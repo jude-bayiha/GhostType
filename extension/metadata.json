@@ -5,6 +5,6 @@
   "url": "https://github.com/jude-bayiha/GhostType",
   "shell-version": ["51"],
   "settings-schema": "org.gnome.shell.extensions.ghosttype",
-  "version": 9,
-  "version-name": "5.0"
+  "version": 10,
+  "version-name": "5.1"
 }
