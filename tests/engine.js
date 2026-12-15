@@ -58,7 +58,7 @@ for (const start of ['Je travaille ','Cela fonctionne ','Je suis ','Nous sommes 
     check(model.predict(start+word),null);
 }
 for (const [start,extra] of [
-    ['Je travaille a',''],['actu','ellement'],['La situation ac','tuelle'],
+    ['Je travaille a','à'],['actu','ellement'],['La situation ac','tuelle'],
     ['La version act','uelle'],['Le problème act','uel'],['Les problèmes actu','els'],
     ['les dernières actu','alités'],["l'actu",'alité'],['je veux act','iver'],
     ['Je voudrais actu','aliser'],['Je suis à la mai','son'],['Nous avons un probl','ème'],

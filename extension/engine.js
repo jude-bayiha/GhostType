@@ -1,3 +1,4 @@
+import {Accents, accentWord} from './diacritics.js';
 import {Habits} from './habits.js';
 import {associations, FRAME_BONUS, playContext} from './semantics.js';
 import {analyse} from './french.js';
@@ -155,6 +156,7 @@ export class Engine {
         this.starts={};
         this.ends={};
         this.habits=new Habits();
+        this.accents=new Accents();
         for (const [lang,list] of Object.entries(lists)) {
             const ranks=this.ranks[lang]=new Map();
             const buckets=this.buckets[lang]=new Map();
@@ -168,6 +170,7 @@ export class Engine {
                 const entry={word,plain,rank,frequency:9-Math.log10(rank)*1.65};
                 if (lang==='fr') {
                     const {forms,topics}=morphology;
+                    if (plain) this.accents.add(entry);
                     entry.form=forms && Object.hasOwn(forms,word) ? forms[word] : '';
                     entry.topics=topics && Object.hasOwn(topics,word) ? topics[word] : undefined;
                 }
@@ -236,8 +239,8 @@ export class Engine {
         const tail = text.slice(-160).replace(/[\u00a0\u202f]/gu,' ');
         if (/[@/_=]\S*$/u.test(tail)) return null;
         const line = /[\n.!?;,:]/u.test(tail) ? tail.split(/[\n.!?;,:]/u).at(-1) : tail;
-        if (!line || /[@/_=]/u.test(line) || !/[\p{L} ]$/u.test(line)) return null;
-        const token = line.match(/[\p{L}'’-]+$/u)?.[0] ?? '';
+        if (!line || /[@/_=]/u.test(line) || !/[\p{L}\p{M} ]$/u.test(line)) return null;
+        const token = line.match(/[\p{L}\p{M}'’-]+$/u)?.[0] ?? '';
         const raw = /['’]/u.test(token) ? token.replace(/^(?:[cdjlmnst]|qu)['’]/iu,'') : token;
         const prefix = key(raw);
         if (token.length > 36 || /\d$/u.test(line.slice(0,line.length-raw.length))) return null;
@@ -261,6 +264,12 @@ export class Engine {
         const knownFrench = primary==='fr' && this.known.has(prefix);
         const exact = rank < Infinity || knownFrench;
         const frequent = prefix.length<=3 && rank<350;
+        const salutation=primary==='fr' && line.match(/(?:^| )(a (?:demain|bient[oô]t|tout à l’heure|plus tard))$/iu);
+        if (salutation) {
+            const replace=salutation[1];
+            const insert=(replace[0]==='A'?'À':'à')+replace.slice(1).replace(/bientot$/u,'bientôt');
+            return {replace,insert,confidence:'normal'};
+        }
         let best = null, high = -Infinity, bestOrder=Infinity, runner=-Infinity;
         function offer(insert,score,confidence,replace='',order=Infinity) {
             if (!insert || insert.includes('\n')) return;
@@ -326,6 +335,13 @@ export class Engine {
         if (play?.correction) return play.correction;
         const links=associations(this.semantic[primary],primary,ctx,elision,prefix,play?.blocked);
         // Une construction précise peut déjà distinguer un candidat à une lettre.
+        if (primary==='fr' && prefix.length<=2 && !caps) {
+            const accent=accentWord(prefix,ctx,elision);
+            if (accent) {
+                offer(accent,100,'normal',raw);
+                return best;
+            }
+        }
         if (frequent && prefix.length<2 && !links) return null;
         const fr = primary==='fr' ? analyse(this.morph,ctx,elision) : null;
         const caseSafe = !caps && !/\p{Lu}/u.test(raw.slice(1));
@@ -441,6 +457,15 @@ export class Engine {
                 const limit=bias+entry.frequency+ceiling+8*0.035;
                 if (leading-limit>1.8) break;
                 if (!related.has(entry.word) && !boosts?.has(entry.word)) consider(entry.word,entry.rank,entry);
+            }
+        }
+        if (primary==='fr' && caseSafe && (!exact || (!knownFrench && rank>5000)) && prefix.length>=3 &&
+            (!correctionOnly || prefix.length>=4) && !Array.from(candidates.values()).some(c=>c.strong)) {
+            const accent=this.accents.find(prefix,fold(prefix),fr,this.contexts.fr,stems);
+            if (accent && (accent.length===prefix.length ||
+                (!exact && !correctionOnly && (!candidates.size || leading<4)))) {
+                offer(accent,100,accent.length===prefix.length ? 'normal' : 'low',raw);
+                return best;
             }
         }
         if (candidates.size) {

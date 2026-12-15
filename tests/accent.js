@@ -18,3 +18,23 @@ for (const other of [null,{}, {...hold,_pickMode:'release'}, {...hold,_popup:nul
     check(!confirmAccent(other,1,17,{}));
 check(choices===27 && committed===choices);
 print('Accent Hold, navigation, 25 autres lettres et Maj vérifiées');
+
+import {model} from './model.js';
+const engine=await model('extension');
+for (const [text,replace,insert] of [
+    ['a','a','à'],['A','A','À'],['Je vais a','a','à'],['Je travaille a ','a ','à '],
+    ['Il est prêt a','a','à'],['Peux-tu m’aider a','a','à'],['Comment ca','ca','ça'],
+    ['Ou','Ou','Où'],['Je dois ecri','ecri','écrire'],['Le telephone','telephone','téléphone'],
+    ['Un elephant','elephant','éléphant'],['À l’ecol','ecol','école'],
+    ['a bientot','a bientot','à bientôt'],['Un proble','proble','problème'],
+]) {
+    const result=engine.predict(text);
+    if (result?.insert!==insert || result?.replace!==replace)
+        throw Error(text+' '+JSON.stringify(result));
+}
+for (const text of ['Il a','Elle a ','On a','Jean a','Il a fini','un ami ou','I have a','Je vais à','ça','mon@a','a/b'])
+    check(!engine.predict(text)?.replace);
+check(!engine.predict('a','en')?.replace);
+check(engine.suggest('Je vais à l’écol')==='e');
+check(engine.suggest('Je vais à l’e\u0301col')==='e');
+print('Accents, élisions, casse, ambiguïtés et saisie décomposée vérifiés');
