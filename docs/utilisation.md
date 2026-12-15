@@ -36,6 +36,8 @@ Le moteur utilise notamment l’écart entre les meilleurs candidats, la longueu
 
 ## Suggestions contextuelles
 
+La 6.0 utilise aussi les noms et associations de la phrase précédente dans la même ligne. Compare « Mon clavier est cassé. Je cherche mon cla » et « Ma connexion est lente. Je dois vérifier la con ». Un saut de ligne coupe ce contexte. La fenêtre entière reste limitée à 160 caractères et le moteur ne lit aucun autre document. Après un lien ou un chemin, les propositions reprennent au premier mot de texte courant. Un sujet évoqué plus tôt peut devenir hors de propos, auquel cas continue à taper pour ignorer la proposition.
+
 Essaie `Je réserve un billet de tr` puis `Je réserve un billet d’av`. Le moteur utilise le nom « billet », la préposition et les lettres saisies pour privilégier « train » puis « avion ». Les associations et le modèle de classement sont fournis avec le paquet. Ils fonctionnent même quand l’apprentissage personnel est désactivé. Avec « Peux-tu changer la photo de ton pr », le modèle privilégie « profil ».
 
 Une correction peut concerner un groupe de mots. Après `Je veux jouer au pia`, l’aperçu ↦ du piano propose de remplacer `au pia`. Tab ou → accepte le changement complet. Échap laisse `au pia` intact. Une construction qui admet plusieurs suites peut rester sans réponse pendant les premières lettres.
@@ -94,17 +96,17 @@ gnome-extensions install --force ./ghosttype.shell-extension.zip
 Ferme puis rouvre ta session et vérifie l’état de GhostType. Les paramètres GNOME sont conservés. Le menu « Recharger le moteur » ne recharge que le processus linguistique.
 
 <details>
-<summary>Option avancée pour passer à la version 5.2 sans fermer la session</summary>
+<summary>Option avancée pour passer à la version 6.0 sans fermer la session</summary>
 
-Cette procédure est propre à la version 5.2. Elle suppose que GhostType est déjà actif et que les nouveaux fichiers sont installés. Vérifie la provenance du paquet avant d’exécuter du code dans la console GNOME.
+Cette procédure est propre à la version 6.0. Elle suppose que GhostType est déjà actif et que les nouveaux fichiers sont installés. Vérifie la provenance du paquet avant d’exécuter du code dans la console GNOME.
 
 Ouvre la console Looking Glass avec Alt + F2, saisis `lg` et valide. Exécute la ligne suivante puis ferme la console avec Échap.
 
 ```js
-await (await import(Main.extensionManager.lookup('ghosttype@local').dir.get_uri()+'/activer.js?v=11')).activer()
+await (await import(Main.extensionManager.lookup('ghosttype@local').dir.get_uri()+'/activer.js?v=12')).activer()
 ```
 
-Le menu doit afficher « GhostType 5.2 ». « Recharger le moteur » seul actualise uniquement le processus linguistique. Un ancien client recharge le classement, mais l’anticipation et l’apprentissage par application exigent la nouvelle interface. Le gestionnaire GNOME peut conserver le numéro de la version initiale jusqu’à la prochaine session. Les réglages sont conservés et les compteurs temporaires repartent de zéro.
+Le menu doit afficher « GhostType 6.0 ». « Recharger le moteur » seul actualise uniquement le processus linguistique. Le fonctionnement complet de la sauvegarde, du menu d’accents et des relances dans Electron exige la nouvelle interface. Le gestionnaire GNOME peut conserver le numéro de la version initiale jusqu’à la prochaine session. Les réglages sont conservés et les compteurs temporaires repartent de zéro.
 
 </details>
 

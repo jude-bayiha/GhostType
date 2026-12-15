@@ -71,7 +71,7 @@ Pour un changement linguistique, ajoute à [tests/engine.js](tests/engine.js) un
 
 Ces scénarios démarrent GNOME Shell dans une session Wayland isolée, avec un répertoire personnel et un bus D-Bus temporaires. Ils utilisent Python 3, PyGObject, GTK, IBus et les outils de GNOME Shell. Ils vérifient la saisie dans un vrai champ, la validation partielle, Tab, Échap, les délais, les préférences et les champs sensibles. Si les touches virtuelles ne suffisent pas à produire le texte, le scénario l’insère avec la méthode de saisie du bureau de test.
 
-Les variantes facultatives `qt` et `electron` utilisent respectivement PySide6 dans `.build/qt` et un exécutable de démonstration dans `.build/electron/gt-test` avec [tests/electron.js](tests/electron.js) comme point d’entrée. Le scénario `webkit` renvoie 77 lorsque le champ ne communique pas le texte. Avec les tags correspondants, `bash tests/reload.sh` vérifie la migration depuis la 4.0, y compris la relance du moteur par le client précédent. `GT_OPT_OUT=yes bash tests/reload.sh 32` part de la 3.2 avec l’apprentissage explicitement désactivé. Les variantes plus anciennes dépendent d’archives de développement locales.
+Les variantes facultatives `qt` et `electron` utilisent respectivement PySide6 dans `.build/qt` et un exécutable de démonstration dans `.build/electron/gt-test` avec [tests/electron.js](tests/electron.js) comme point d’entrée. Le scénario `webkit` renvoie 77 lorsque le champ ne communique pas le texte. Avec les tags correspondants, `bash tests/reload.sh 43` vérifie la migration depuis la 4.3, y compris la relance du moteur par le client précédent. `GT_OPT_OUT=yes bash tests/reload.sh 32` part de la 3.2 avec l’apprentissage explicitement désactivé. Les variantes plus anciennes dépendent d’archives de développement locales.
 
 ### Performances
 
@@ -103,7 +103,7 @@ Cette étape est facultative. Les scripts réécrivent les tables de l’extensi
 | [tools/train.py](tools/train.py) et [tools/candidates.js](tools/candidates.js) | Même archive, GJS et Python 3. La commande `python3 tools/train.py --check` compare les coefficients sans réécrire le fichier. |
 | [tools/morphology.py](tools/morphology.py) | [Lexique Grammalecte 7.7](https://www.grammalecte.net/dic/lexique-grammalecte-fr-v7.7.zip) dans `.build/lexique.zip` |
 
-Lance d’abord la génération des lexiques puis les autres scripts avec Python 3 depuis la racine. Exécute le script de contexte avant celui des associations. Une fois toutes les tables en place, entraîne le classement en dernier avec `python3 tools/train.py`. Le corpus reste dans le répertoire ignoré `.build/`. Vérifie les nouvelles attributions si tu changes de corpus. Les corpus peuvent évoluer indépendamment du code. Les [notices de licence](README.md#licences) identifient les sources distribuées.
+Lance d’abord la génération des lexiques puis les autres scripts avec Python 3 depuis la racine. Exécute le script de contexte avant celui des associations. Une fois toutes les tables en place, régénère les réseaux avec `python3 tools/neural.py`, puis le classement avec `python3 tools/train.py`. Le corpus reste dans le répertoire ignoré `.build/`. Vérifie les nouvelles attributions si tu changes de corpus. Les corpus peuvent évoluer indépendamment du code. Les [notices de licence](README.md#licences) identifient les sources distribuées.
 
 ### Diagnostic des propositions
 

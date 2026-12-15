@@ -10,7 +10,7 @@
 
 ## Installation
 
-GhostType 5.2 cible **GNOME Shell 51 sous Wayland** avec une disposition de clavier XKB. Le paquet contient les données de français et d’anglais. Il fonctionne hors ligne, sans compte ni modèle à télécharger.
+GhostType 6.0 cible **GNOME Shell 51 sous Wayland** avec une disposition de clavier XKB. Le paquet contient les données de français et d’anglais. Il fonctionne hors ligne, sans compte ni modèle à télécharger.
 
 **L’apprentissage local est activé par défaut.** Les habitudes restent en mémoire dans la session, séparées par application, sauf si tu actives leur [sauvegarde locale](docs/utilisation.md#sauvegarde-des-habitudes). Tu peux les effacer ou couper cet apprentissage depuis le menu du clavier.
 
@@ -28,13 +28,21 @@ Pour les mises à jour, le diagnostic et la désinstallation, consulte le [guide
 
 ## Une même amorce, plusieurs suites
 
-GhostType 5.2 combine la fréquence, la grammaire et les liens entre les mots de la phrase. Il reconnaît par exemple le lien entre « billet » et « train » dans « réserver un billet de tr ». Le moteur privilégie le français et peut passer à l’anglais en fonction du texte.
+GhostType 6.0 combine la fréquence, la grammaire et les liens entre les mots de la phrase. Il reconnaît par exemple le lien entre « billet » et « train » dans « réserver un billet de tr ». Le moteur privilégie le français et peut passer à l’anglais en fonction du texte.
 
-Le paquet comprend 17 607 associations et un modèle de 39 coefficients entraîné à départager les cinq premiers mots. Quand tu continues une proposition visible, le moteur peut déjà avoir calculé la réponse à ta prochaine frappe. [Les essais de la 4.3](docs/classement.md) détaillent les progrès et les limites sur deux jeux de textes.
+Deux réseaux de neurones embarqués complètent les 17 607 associations et les 39 coefficients de classement. Ils comparent les candidats en fonction des quatre derniers mots. GhostType peut aussi reprendre le sujet de la phrase précédente et préparer la réponse à la prochaine frappe. [Les mesures de la 6.0](docs/versions.md) distinguent la justesse du premier mot de celle de la suite proposée.
 
 | Tu écris | Après validation |
 | --- | --- |
-| Peux-tu changer la photo de ton pr | Peux-tu changer la photo de ton **profil** |
+| Mon clavier est en panne. Je rencontre un problème avec | Mon clavier est en panne. Je rencontre un problème avec **mon clavier** |
+| Je vais a | Je vais **à** |
+| Je dois ecri | Je dois **écrire** |
+| `Si tu as ` | Si tu as **besoin de** |
+| Peux-tu changer la photo de ton pr | Mon clavier est en panne. Je rencontre un problème avec | Mon clavier est en panne. Je rencontre un problème avec **mon clavier** |
+| Je vais a | Je vais **à** |
+| Je dois ecri | Je dois **écrire** |
+| `Si tu as ` | Si tu as **besoin de** |
+| Peux-tu changer la photo de ton **profil** |
 | Réserver un billet de tr | Réserver un billet de **train** |
 | Le mécanicien répare le mo | Le mécanicien répare le **moteur** |
 | Une faute d’o | Une faute d’**orthographe** |
@@ -57,6 +65,8 @@ Une correction s’affiche avec le symbole **↦**. Le texte reste intact tant q
 
 Les raccourcis agissent seulement quand une proposition valable est visible. Le menu de la barre supérieure permet de suspendre GhostType, de consulter les statistiques et de régler la langue, les délais, les raccourcis et les applications à exclure.
 
+Avec Accent Hold en mode « même touche », [une option](docs/utilisation.md#accents-et-menus-concurrents) permet d’utiliser W ou toute autre lettre pour valider la variante en surbrillance.
+
 ## Confidentialité et compatibilité
 
 - Le moteur local reçoit jusqu’à 160 caractères avant le curseur. GhostType n’envoie aucun texte sur le réseau et ne conserve aucun journal de frappe.
@@ -75,5 +85,5 @@ Le code original de GhostType est distribué sous [licence MIT](LICENSE) par [Ju
 | Ressource | Licence et crédits |
 | --- | --- |
 | Listes de mots issues de wordfreq | [CC BY-SA 4.0](extension/SOURCES.txt) |
-| Fréquences, associations et coefficients issus de Tatoeba via ManyThings | [CC BY 2.0 France](extension/TATOEBA.txt) |
+| Fréquences, associations, coefficients et réseaux issus de Tatoeba via ManyThings | [CC BY 2.0 France](extension/TATOEBA.txt) |
 | Formes fléchies issues du lexique de Grammalecte | [MPL 2.0](extension/GRAMMALECTE.txt) |
