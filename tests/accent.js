@@ -40,3 +40,6 @@ check(engine.suggest('Je vais à l’e\u0301col')==='e');
 print('Accents, élisions, casse, ambiguïtés et saisie décomposée vérifiés');
 for (const [text,expected] of [['le mome','nt'],['je dois alle','r'],['une ca','rte']])
     check(engine.suggest(text)===expected && !engine.predict(text).replace);
+check(engine.suggest('Un billet de trai')==='n');
+check(engine.suggest('merci pour votr')==='e aide' || !engine.predict('merci pour votr')?.replace);
+check(engine.suggest('de votr')==='e');

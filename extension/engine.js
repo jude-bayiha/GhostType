@@ -466,7 +466,8 @@ export class Engine {
             const accent=this.accents.find(prefix,fold(prefix),fr,this.contexts.fr,stems);
             // « mome » → moment et « alle » → aller gardent la priorité
             // sur une correction en « môme » ou « allé » au milieu du mot.
-            const compatible=!leader || correctionOnly || (accent && fold(accent).startsWith(leader));
+            const compatible=!leader || correctionOnly || (accent && fold(accent).startsWith(leader) &&
+                !this.known.has(leader) && (this.ranks.fr.get(leader)??Infinity)>3000);
             if (accent && compatible && (accent.length===prefix.length || (!exact && !correctionOnly))) {
                 offer(accent,100,accent.length===prefix.length ? 'normal' : 'low',raw);
                 return best;
