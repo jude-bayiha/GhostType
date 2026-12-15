@@ -1,4 +1,4 @@
-// Extraction hors ligne sur le corpus de développement fourni par train.py.
+// Extract candidates offline from the training corpus supplied by train.py.
 import GLib from 'gi://GLib';
 import {Engine} from '../extension/engine.js';
 import {features} from '../extension/ranking.js';

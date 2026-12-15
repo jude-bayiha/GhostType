@@ -1,4 +1,4 @@
-"""Préparer les associations hors ligne à partir du même corpus que context.py."""
+"""Build associations offline from the corpus used by context.py."""
 import argparse
 import hashlib
 import json
@@ -20,7 +20,7 @@ SKIP = set('tom mary john jane ken jim mike boston chicago alice paris mary fran
 
 
 def clauses(lines, col):
-    """La ponctuation forte coupe la fenêtre, comme dans le moteur de saisie."""
+    """End the window at strong punctuation, as the prediction engine does."""
     seen = set()
     for row in lines:
         text = row.split('\t')[col].lower().replace('’', "'")
@@ -44,8 +44,8 @@ def prepare(lines, col, lang):
     total = 0
 
     for phrase, tokens in clauses(lines, col):
-        # Séparer les clauses avant tout comptage, indépendamment de l’ordre
-        # du fichier et du succès des prédictions. Une seule cible par clause.
+        # Split clauses before counting, independently of file order and prediction outcomes. Use
+        # one target per clause.
         digest = hashlib.sha256(phrase.encode()).digest()
         if digest[0] < 10:
             options = [i for i in range(3, len(tokens))
@@ -59,7 +59,7 @@ def prepare(lines, col, lang):
         content = [(i, w) for i, w in enumerate(tokens) if w in allowed]
         total += 1
         frequency.update({w for _, w in content})
-        # Une phrase répétitive ne doit pas renforcer artificiellement un lien.
+        # Repetition in a sentence must not artificially strengthen an association.
         pairs.update({(a, b) for i, a in content for j, b in content
                       if 0 < j - i <= 8 and a != b})
 
@@ -67,7 +67,7 @@ def prepare(lines, col, lang):
     for (cue, target), count in pairs.items():
         if count < 3:
             continue
-        # Information mutuelle positive pondérée par le nombre d'observations.
+        # Positive mutual information weighted by observation count.
         pmi = math.log2(total * count / (frequency[cue] * frequency[target]))
         score = round(10 * min(6.5, (pmi - 1.5) * count / (count + 4)))
         if score >= 16:
@@ -79,23 +79,23 @@ def prepare(lines, col, lang):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--sample-only', action='store_true', help='Ne pas réécrire les tables')
+    parser.add_argument('--sample-only', action='store_true', help='Generate the sample without rewriting the tables')
     args = parser.parse_args()
     archive = ROOT / '.build/fra-eng.zip'
     notice = (EXT / 'TATOEBA.txt').read_text(encoding='utf-8')
     if hashlib.sha256(archive.read_bytes()).hexdigest() not in notice:
-        raise SystemExit('Corpus différent de la version créditée dans extension/TATOEBA.txt')
+        raise SystemExit('Corpus does not match the release credited in extension/TATOEBA.txt')
     with ZipFile(archive) as z:
         lines = z.read('fra.txt').decode('utf-8').splitlines()
     sample = {}
     for col, lang in enumerate(('en', 'fr')):
         table, sample[lang] = prepare(lines, col, lang)
-        print(lang, len(table), 'indices,', sum(map(len, table.values())), 'liens,',
-              len(sample[lang]), 'cibles réservées')
+        print(lang, len(table), 'cues,', sum(map(len, table.values())), 'associations,',
+              len(sample[lang]), 'held-out targets')
         if not args.sample_only:
             data = json.dumps(table, ensure_ascii=False, separators=(',', ':'))
             (EXT / f'{lang}-semantic.json').write_text(data + '\n', encoding='utf-8')
-    # Les phrases restent dans le répertoire de travail ignoré par Git.
+    # Keep sentences in the working directory ignored by Git.
     (ROOT / '.build/semantic-sample.json').write_text(
         json.dumps(sample, ensure_ascii=False) + '\n', encoding='utf-8')
 

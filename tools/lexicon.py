@@ -1,4 +1,4 @@
-"""uv run --python 3.12 --with wordfreq==3.1.1 tools/lexique.py"""
+"""uv run --python 3.12 --with wordfreq==3.1.1 tools/lexicon.py"""
 from pathlib import Path
 import re
 import wordfreq
@@ -12,4 +12,4 @@ for lang in ['fr', 'en']:
     (root / (lang+'.txt')).write_text('\n'.join(words)+'\n',encoding='utf8')
 note = meta.metadata('wordfreq').get_payload()
 assert '## License' in note
-(root/'SOURCES.txt').write_text('Lexiques fr.txt et en.txt issus de wordfreq 3.1.1 (Robyn Speer et contributeurs), https://github.com/rspeer/wordfreq. Sélection de 40 000 entrées par langue, filtrées et classées par fréquence. Données sous licence CC BY-SA 4.0.\n\n'+note[note.index('## License'):].rstrip()+'\n',encoding='utf8')
+(root/'SOURCES.txt').write_text('The fr.txt and en.txt lexicons come from wordfreq 3.1.1 (Robyn Speer and contributors), https://github.com/rspeer/wordfreq. Each contains 40,000 filtered entries in frequency order. The data is licensed under CC BY-SA 4.0.\n\n'+note[note.index('## License'):].rstrip()+'\n',encoding='utf8')

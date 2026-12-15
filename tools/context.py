@@ -1,4 +1,4 @@
-"""Compile des fréquences de mots consécutifs. Exécuter depuis GhostType."""
+"""Compute word transition frequencies from the repository root."""
 import collections, re, zipfile, pathlib, json, unicodedata, hashlib
 from pathlib import Path
 src=Path('.build/fra-eng.zip')
@@ -8,7 +8,7 @@ word=re.compile(r"[a-zà-öø-ÿœæ]+(?:['-][a-zà-öø-ÿœæ]+)*")
 excluded=set('tom mary john boston chicago alice france anglais london peter professeur japon américain australie paris ken jim new-york mike jackson boston usa japanese french american australia england canada kill dead suicide gun blood sex killed hate idiot drunk stupid die tuer mort morte mourir déteste idiot stupide idiot idiot tuer tué mourir suicide fusil sexe saoul tue'.split())
 with zipfile.ZipFile(src) as z:
     data=z.read('fra.txt').decode('utf8').splitlines()
-print(len(data),'paires')
+print(len(data),'pairs')
 for col, lang in enumerate(['en','fr']):
     lex=set((root/(lang+'.txt')).read_text().strip().splitlines()) - excluded
     counts=collections.Counter()
@@ -39,4 +39,4 @@ for col, lang in enumerate(['en','fr']):
             table[ctx]=pairs[:(64 if ' ' not in ctx else 15)]
     print(lang,len(seen),len(table),sum(map(len,table.values())))
     (root/(lang+'-context.json')).write_text(json.dumps(table,ensure_ascii=False,separators=(',',':')))
-(root/'TATOEBA.txt').write_text('Fréquences, associations et coefficients de classement de GhostType (*-context.json, *-semantic.json, weights.js et network.json), calculés sur les paires français-anglais de Tatoeba, sélection de ManyThings.org du 13 février 2026. Aucune phrase brute incluse dans ces tables.\nhttps://www.manythings.org/anki/fra-eng.zip\nhttps://tatoeba.org/\nCC BY 2.0 France — https://creativecommons.org/licenses/by/2.0/fr/\nSources et attribution : www.manythings.org/anki et tatoeba.org.\nSHA-256 : '+hashlib.sha256(src.read_bytes()).hexdigest()+'\nContributeurs mentionnés dans la sélection :\n'+', '.join(sorted(credit))+'\n')
+(root/'TATOEBA.txt').write_text('GhostType derives frequencies, associations, ranking weights, and neural networks (*-context.json, *-semantic.json, weights.js, and network.json) from French-English sentence pairs in the February 13, 2026 ManyThings.org selection of Tatoeba. These files contain no raw sentences.\nhttps://www.manythings.org/anki/fra-eng.zip\nhttps://tatoeba.org/\nCC BY 2.0 France — https://creativecommons.org/licenses/by/2.0/fr/\nSource credits go to www.manythings.org/anki and tatoeba.org.\nSHA-256 '+hashlib.sha256(src.read_bytes()).hexdigest()+'\nContributors credited in the selection\n'+', '.join(sorted(credit))+'\n')

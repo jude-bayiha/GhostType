@@ -1,4 +1,4 @@
-"""Entraîner deux petits réseaux de prédiction de mots. Python et NumPy hors GNOME."""
+"""Train two small word prediction networks with Python and NumPy outside GNOME."""
 import argparse
 import base64
 import hashlib
@@ -18,12 +18,12 @@ BATCH, DIM, HIDDEN, WINDOW = 128, 16, 32, 4
 def data(lines, col):
     sequences, counts = [], Counter()
     for phrase, tokens in clauses(lines, col):
-        # Exclure toutes les clauses réservées au contrôle dans semantics.py.
+        # Exclude all evaluation clauses reserved by semantics.py.
         if hashlib.sha256(phrase.encode()).digest()[0] < 10:
             continue
         sequences.append(tokens)
         counts.update(tokens)
-    # Identifiants 0 et 1 réservés au début de phrase et aux mots rares.
+    # Reserve IDs 0 and 1 for sentence starts and rare words.
     vocab = [word for word, n in counts.most_common(8000) if n >= 9]
     ids = {word: i + 2 for i, word in enumerate(vocab)}
     rows = np.empty((counts.total(), WINDOW + 1), np.int32)
@@ -46,7 +46,7 @@ def train(rows, size):
     embed = matrix(size, DIM, .1)
     proj = matrix(WINDOW * DIM, HIDDEN, .12)
     out = matrix(size, HIDDEN, .1)
-    # AdaGrad sur les lignes effectivement présentes dans chaque lot.
+    # Apply AdaGrad only to rows present in this batch.
     acc = [np.full_like(x, .1) for x in (embed, proj, out)]
 
     def step(param, state, keys, grads):
@@ -64,8 +64,8 @@ def train(rows, size):
             x, y = batch[:, :-1].ravel(), batch[:, -1]
             vectors = embed[x].reshape(BATCH, -1)
             hidden = np.tanh(vectors @ proj)
-            # Les destinations des autres exemples servent de négatifs.
-            # Le score apprend l'association au contexte, hors fréquence brute.
+            # Use other examples in the batch as negatives so the score captures contextual
+            # association beyond raw frequency.
             pred = hidden @ out[y].T
             pred -= pred.max(axis=1, keepdims=True)
             np.exp(pred, out=pred)
@@ -78,7 +78,7 @@ def train(rows, size):
             delta = vectors.T @ grad
             acc[1] += delta * delta
             proj -= .04 * delta / np.sqrt(acc[1])
-        print('Passage', epoch + 1, 'perte moyenne', round(total / len(rows), 4), flush=True)
+        print('Epoch', epoch + 1, 'mean loss', round(total / len(rows), 4), flush=True)
     return embed, proj, out
 
 
@@ -94,20 +94,20 @@ def main():
     args = parser.parse_args()
     source = ROOT / '.build/fra-eng.zip'
     if hashlib.sha256(source.read_bytes()).hexdigest() not in (EXT / 'TATOEBA.txt').read_text():
-        raise SystemExit('Corpus différent de la version créditée')
+        raise SystemExit('Corpus does not match the credited release')
     with ZipFile(source) as z:
         lines = z.read('fra.txt').decode().splitlines()
     model = {}
     for col, lang in enumerate(('en', 'fr')):
         vocab, rows = data(lines, col)
-        print(lang, len(rows), 'positions,', len(vocab), 'mots', flush=True)
+        print(lang, len(rows), 'positions,', len(vocab), 'words', flush=True)
         matrices = train(rows, len(vocab) + 2)
         model[lang] = [vocab, *map(encode, matrices)]
     payload = json.dumps(model, ensure_ascii=False, separators=(',', ':')) + '\n'
     path = EXT / 'network.json'
     if args.check:
         if payload != path.read_text(encoding='utf-8'):
-            raise SystemExit('Réseau différent. Vérifier NumPy, BLAS et le processeur.')
+            raise SystemExit('Network mismatch. Check NumPy, BLAS, and CPU compatibility.')
     else:
         path.write_text(payload, encoding='utf-8')
 

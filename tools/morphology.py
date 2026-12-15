@@ -1,4 +1,4 @@
-"""Construit les tables de flexions pour GhostType depuis le Lexique 7.7."""
+"""Build inflection tables for GhostType from Grammalecte 7.7."""
 from collections import defaultdict
 from pathlib import Path
 from zipfile import ZipFile
@@ -25,7 +25,7 @@ with ZipFile(src) as archive, archive.open('lexique-grammalecte-fr-v7.7.txt') as
             continue
         word = word.replace('’', "'")
         tags = set(raw.split())
-        # Le lexique est trié par fréquence décroissante. Retenir la forme la plus courante.
+        # Entries are sorted by decreasing frequency. Keep the most common form.
         if fields[19].strip().isdigit() and int(fields[19]) >= 4:
             known.add(word)
         if raw.startswith('v') and lemma in words:
@@ -65,12 +65,12 @@ result = {
 }
 (root/'fr-morph.json').write_text(json.dumps(result, ensure_ascii=False, separators=(',',':')))
 print({name:len(entries) for name,entries in result.items()})
-(root/'GRAMMALECTE.txt').write_text("""fr-morph.json est une adaptation du Lexique des formes fléchies du français
-de Grammalecte v7.7 (Olivier R., Dicollecte). Licence MPL 2.0.
-Source : https://www.grammalecte.net/dic/lexique-grammalecte-fr-v7.7.zip
-Sélection et réduction des étiquettes, des domaines et des conjugaisons pour
-GhostType par tools/morphology.py. Les données modifiées sont en JSON lisible.
+(root/'GRAMMALECTE.txt').write_text("""GhostType adapts the Grammalecte 7.7 French inflection lexicon by Olivier R.
+(Dicollecte) in fr-morph.json under MPL 2.0.
+Source https://www.grammalecte.net/dic/lexique-grammalecte-fr-v7.7.zip
+tools/morphology.py selects and simplifies grammatical tags, domain labels,
+and conjugations. The modified data is available as readable JSON.
 This Source Code Form is subject to the terms of the Mozilla Public
 License, v. 2.0. If a copy of the MPL was not distributed with this
 file, You can obtain one at https://mozilla.org/MPL/2.0/.
-SHA-256 de l’archive : """ + hashlib.sha256(src.read_bytes()).hexdigest() + '\n')
+Archive SHA-256 """ + hashlib.sha256(src.read_bytes()).hexdigest() + '\n')

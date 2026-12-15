@@ -1,4 +1,4 @@
-// Une catégorie unique par position du jeu d’essai. Ne jamais afficher le texte.
+// Assign one category to each test position. Never print the input text.
 import GLib from 'gi://GLib';
 import {model} from '../tests/model.js';
 
@@ -25,10 +25,10 @@ for (const lang of ['fr','en']) {
             else if (!engine.ranks[lang].has(word.toLowerCase())) counts.missing++;
             else if (retained?.some(x=>x.word===word) && selected?.word!==word) counts.ranking++;
             else if (retained || !result) counts.filtered++;
-            else counts.other++; // Expression ou correction prioritaire.
+            else counts.other++; // A phrase or correction took precedence.
         }
     }
     const {positions,...groups}=counts;
-    if (positions!==Object.values(groups).reduce((a,b)=>a+b,0)) throw Error('Total incohérent');
+    if (positions!==Object.values(groups).reduce((a,b)=>a+b,0)) throw Error('Inconsistent total');
     print(JSON.stringify({lang,...counts}));
 }
