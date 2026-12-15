@@ -1,14 +1,14 @@
-# Sauvegardes, corpus de travail et résultats locaux
+# Local backups, working corpora, and test results
 /.build/
 *.log
 __pycache__/
 *.pyc
 .env
 .env.*
-# Archives générées et schémas compilés sur le poste
+# Generated archives and locally compiled schemas
 /*.zip
 /extension/schemas/gschemas.compiled
-# Configuration locale et fichiers de travail
+# Local configuration and temporary files
 /.ssh/
 *.pem
 *.key

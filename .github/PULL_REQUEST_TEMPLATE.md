@@ -1,11 +1,12 @@
-## Changement
+## Change
 
-Quel usage cette modification améliore-t-elle ?
+What does this change improve for users?
 
-## Vérification
+## Verification
 
-- [ ] J’ai lancé `./pack.sh`.
-- [ ] J’ai ajouté ou adapté les tests concernés.
-- [ ] Les exemples et les captures sont dépourvus de données personnelles.
+- [ ] I ran `./pack.sh`.
+- [ ] I added or updated the relevant tests.
+- [ ] My examples and screenshots contain no personal information.
+- [ ] My commit messages and documentation are in English.
 
-Indique les résultats pertinents, les applications testées et les limites éventuelles.
+Include relevant results, applications tested, and known limitations.
