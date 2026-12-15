@@ -1,3 +1,4 @@
+import {continuation} from './sequence.js';
 import {Network} from './neural.js';
 import {Accents, accentWord} from './diacritics.js';
 import {Habits} from './habits.js';
@@ -59,6 +60,11 @@ function editOne(a,b) {
 }
 const examples = {
     fr: [
+        'en train de travailler sur', 'est-ce que tu pourrais m’expliquer comment',
+        'je rencontre un problème avec mon ordinateur', 'il faudrait qu’on puisse mettre en place',
+        'pourrais-tu me dire comment', 'je viens de recevoir votre message',
+        'tiens-moi au courant', 'il y a quelques jours',
+        'je ne sais pas comment', 'je te souhaite une bonne journée',
         'besoin de ton aide', 'je vais t’envoyer', 'je vais vous envoyer',
         'je vous remercie pour votre aide',
         'envoyé le document','envoyer le document','prendre un rendez-vous','prendre le train',
@@ -93,6 +99,8 @@ const examples = {
         'ça marche pour moi', 'il faut que', 'il y a',
     ],
     en: [
+        'what if we could use a different approach', 'could you tell me how to',
+        'please feel free to contact me', 'i will let you know', 'i am trying to understand',
         'thank you for your help', 'thank you very much', 'thanks for letting me know',
         'thanks for your feedback', 'how are you doing', 'how can I help you',
         'please let me know if you have any questions', 'I hope you are doing well',
@@ -247,7 +255,8 @@ export class Engine {
         const tail = text.slice(-160).replace(/[\u00a0\u202f]/gu,' ');
         if (/[@/_=]\S*$/u.test(tail)) return null;
         const line = /[\n.!?;,:]/u.test(tail) ? tail.split(/[\n.!?;,:]/u).at(-1) : tail;
-        if (!line || /[@/_=]/u.test(line) || !/[\p{L}\p{M} ]$/u.test(line)) return null;
+        const apostrophe=/(?:^| )(?:[cdjlmnst]|qu)['’]$/iu.test(line);
+        if (!line || /[@/_=]/u.test(line) || (!apostrophe && !/[\p{L}\p{M} ]$/u.test(line))) return null;
         const token = line.match(/[\p{L}\p{M}'’-]+$/u)?.[0] ?? '';
         const raw = /['’]/u.test(token) ? token.replace(/^(?:[cdjlmnst]|qu)['’]/iu,'') : token;
         const prefix = key(raw);
@@ -337,6 +346,12 @@ export class Engine {
         if (best) {
             if (high-runner<0.75) best.confidence='low';
             return best;
+        }
+        if (apostrophe) return null;
+        if (!correctionOnly && token===raw && !caps && ctx.length>=2) {
+            const sequence=continuation(this.contexts[primary],ctx,primary);
+            if (sequence && sequence.startsWith(prefix))
+                return {insert:sequence.slice(prefix.length),replace:'',confidence:'normal'};
         }
         const elision = phrasePrefix.slice(0,phrasePrefix.length-prefix.length);
         const play=primary==='fr' && this.semantic.fr && !elision ? playContext(ctx,raw,line) : null;
