@@ -1,3 +1,4 @@
+import {Network} from './neural.js';
 import {Accents, accentWord} from './diacritics.js';
 import {Habits} from './habits.js';
 import {associations, FRAME_BONUS, playContext} from './semantics.js';
@@ -142,11 +143,18 @@ export class Engine {
             contexts[lang]=JSON.parse(read(lang+'-context.json'));
             semantic[lang]=JSON.parse(read(lang+'-semantic.json'));
         }
-        return new Engine(lists,contexts,JSON.parse(read('fr-morph.json')),semantic);
+        const engine=new Engine(lists,contexts,JSON.parse(read('fr-morph.json')),semantic);
+        const data=JSON.parse(read('network.json'));
+        engine.network={fr:new Network(data.fr),en:new Network(data.en)};
+        return engine;
     }
 
     constructor(lists, contexts={}, morphology={}, semantic={}) {
-        this.choose=choose;
+        this.choose=(top,length,elision,ctx,lang)=>{
+            const base=choose(top,length,elision);
+            if (!this.network || top.length<2 || length<2 || elision || top.some(c=>c.strong)) return base;
+            return this.network[lang].rank(top,base,ctx);
+        };
         this.semantic=semantic;
         this.morph=morphology;
         this.known=new Set(morphology.known);
@@ -484,7 +492,7 @@ export class Engine {
             if (prefix.length===3 && score<1.5) return null;
             // La marge initiale ne doit pas attribuer une confiance élevée
             // à un autre mot après reclassement.
-            const winner=this.choose(top,prefix.length,elision);
+            const winner=this.choose(top,prefix.length,elision,ctx,primary);
             const confidence=prefix.length<2 || margin<0.75 || score<2 ? 'low' :
                 winner===top[0] && margin>=1.8 && supported && (score>=7.5 || prefix.length>=5) ? 'high' : 'normal';
             offer(winner.word.slice(prefix.length),score,confidence);
