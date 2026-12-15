@@ -32,12 +32,18 @@ sed -i '/^        const learning=toggle(memory/r tests/prefs-check.js' "$dest/pr
 if test -d "$accent"; then
     cp -r "$accent" "$XDG_DATA_HOME/gnome-shell/extensions/"
     export GT_ACCENT=yes
+    if [[ -n ${GT_LEGACY_HOLD:-} ]]; then
+        cp "$GT_LEGACY_HOLD" "$XDG_DATA_HOME/gnome-shell/extensions/accent-hold@griffit.gmail.com/holdMachine.js"
+    fi
 fi
 export GT_TEST_SESSION=isolated GT_TOOLKIT="${1:-gtk4}" GTK_A11Y=none
 unset ELECTRON_RUN_AS_NODE NODE_OPTIONS
 dbus-run-session -- bash -eu <<'SESSION'
 gsettings set org.gnome.shell welcome-dialog-last-shown-version "99.0"
 if [[ ${GT_ACCENT:-} == yes ]]; then
+  gsettings --schemadir "$XDG_DATA_HOME/gnome-shell/extensions/accent-hold@griffit.gmail.com/schemas" set org.gnome.shell.extensions.accent-hold pick-mode same-key
+  gsettings --schemadir "$XDG_DATA_HOME/gnome-shell/extensions/accent-hold@griffit.gmail.com/schemas" set org.gnome.shell.extensions.accent-hold hold-ms 200
+  gsettings --schemadir "$XDG_DATA_HOME/gnome-shell/extensions/ghosttype@local/schemas" set org.gnome.shell.extensions.ghosttype accent-confirm true
   gsettings set org.gnome.shell enabled-extensions "['accent-hold@griffit.gmail.com','ghosttype@local']"
 else
   gsettings set org.gnome.shell enabled-extensions "['ghosttype@local']"

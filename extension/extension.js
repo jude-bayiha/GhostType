@@ -95,6 +95,12 @@ export default class GhostType extends Extension {
         }, this);
         Main.overview.connectObject('showing', () => this._cancel(), this);
         this._attach();
+        // Un moteur IBus peut recréer le contexte sans changement de fenêtre.
+        // Ce contrôle ne lit aucun texte et ne surveille aucune touche.
+        this.reattach=GLib.timeout_add_seconds(GLib.PRIORITY_LOW,1,()=>{
+            this._attach();
+            return GLib.SOURCE_CONTINUE;
+        });
         this._start();
     }
 
@@ -155,7 +161,10 @@ export default class GhostType extends Extension {
     // délégué consulte le prototype courant, y compris le filtre Accent Hold.
     _attach() {
         const context = this.im._context;
-        if (this.context === context) return;
+        if (this.context===context && (!context ||
+            (context.process_key_event_async===this.process &&
+             context.process_key_event_async_finish===this.finish))) return;
+        if (this.context) this._cancel();
         if (!context) { this._detach(); return; }
         this._detach();
         if (Object.hasOwn(context,'process_key_event_async') ||
@@ -267,11 +276,23 @@ export default class GhostType extends Extension {
         const scope=id ? this.applications.get(id) : undefined;
         this.pending={win,scope,focus:this.im.currentFocus,
             rect:this.im._cursorRect,before,separator,continuation,expected,prepared,until:GLib.get_monotonic_time()+650000};
-        this.refresh=GLib.timeout_add(GLib.PRIORITY_DEFAULT,35,()=>{
+        // Certains champs Electron mettent à jour le cache de GNOME avant
+        // le signal ou ne répètent pas ce signal. Relire seulement après une
+        // vraie frappe, dans le même champ, sans extrapoler le texte envoyé.
+        const request=this.pending;
+        let attempts=0;
+        this.refresh=GLib.timeout_add(GLib.PRIORITY_DEFAULT,45,()=>{
+            if (this.pending!==request || !this._eligible() ||
+                request.focus!==this.im.currentFocus || request.win!==global.display.focus_window) {
+                this.refresh=0;
+                this._cancel();
+                return GLib.SOURCE_REMOVE;
+            }
+            this.im.request_surrounding?.();
+            if (this.pending===request && !request.latest) this._update();
+            if (this.pending!==request || request.latest) return GLib.SOURCE_REMOVE;
+            if (++attempts<4) return GLib.SOURCE_CONTINUE;
             this.refresh=0;
-            if (this._eligible() && this.pending?.focus===this.im.currentFocus &&
-                this.pending.win===global.display.focus_window)
-                this.im.request_surrounding?.();
             return GLib.SOURCE_REMOVE;
         });
         this.timer=GLib.timeout_add(GLib.PRIORITY_DEFAULT,650,()=>{
@@ -375,6 +396,7 @@ export default class GhostType extends Extension {
     // GTK peut transmettre le texte avant les nouvelles coordonnées. Suivre
     // une seule mise à jour tardive, tant que le même texte reste au même index.
     _followCursor() {
+        if (this.context!==this.im._context) this._attach();
         if (!this.awaitingRect || sameRect(this.rect,this.im._cursorRect)) return;
         this.awaitingRect=false;
         if (!this._eligible() || !this._current()) { this._cancel(); return; }
@@ -448,6 +470,8 @@ export default class GhostType extends Extension {
 
     disable() {
         this._cancel();
+        if (this.reattach) GLib.source_remove(this.reattach);
+        this.reattach=0;
         this._detach();
         this.engine?.close();
         this.im.disconnectObject(this);

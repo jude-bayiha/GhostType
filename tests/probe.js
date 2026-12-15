@@ -151,6 +151,24 @@ export async function probe(instance) {
     if (!instance.im.getSurroundingText()[0].endsWith('Je travaille actuellement')) throw Error('Mauvaise suite après ac');
     console.log('GT_TEST préfixe ac validé');
     const toolkit=GLib.getenv('GT_TOOLKIT');
+    if (toolkit!=='webkit') {
+        // Le champ rend la nouvelle valeur disponible sans émettre un second
+        // signal. Le client doit ignorer le cache ancien puis récupérer seul.
+        instance.im.commit('. Je travaille a');
+        await wait(200);
+        const before=instance.im.getSurroundingText()[0];
+        const original=instance._update;
+        let silent=true;
+        instance._update=()=>{ if (!silent) original(); };
+        await key('c'.charCodeAt(0));
+        if (instance.im.getSurroundingText()[0]===before) await echo('c');
+        silent=false;
+        await wait(300);
+        instance._update=original;
+        if (instance.ghost!=='tuellement') throw Error('Texte tardif oublié');
+        console.log('GT_LATE_OK');
+        instance._cancel();
+    }
     if (['gtk3','gtk4'].includes(toolkit)) {
         const counts=instance.stats;
         if (counts.accepted!==5 || counts.escaped!==1 || counts.completed!==4 ||
@@ -212,6 +230,34 @@ export async function probe(instance) {
         await wait(100);
         if (!instance.learn || await learned()) throw Error('Habitude conservée après désactivation');
         console.log('GT_LEARN_OK');
+        if (GLib.getenv('GT_ACCENT')==='yes') {
+            const hold=Main.extensionManager.lookup('accent-hold@griffit.gmail.com').stateObj._pressHold;
+            for (const [nav,confirm] of [[18,17],[106,30]]) {
+                instance.im.commit('. test ');
+                await wait(150);
+                const old=instance.im.getSurroundingText()[0];
+                await send(18,Clutter.KeyState.PRESSED);
+                if (instance.im.getSurroundingText()[0]===old) await echo('e');
+                await wait(270);
+                await send(18,Clutter.KeyState.RELEASED);
+                if (!hold._popup) throw Error('Menu des accents absent');
+                await send(nav,Clutter.KeyState.PRESSED);
+                await send(nav,Clutter.KeyState.RELEASED);
+                const variant=hold._machine.candidates[1];
+                if (hold._machine.index!==1) throw Error('Navigation incorrecte');
+                await send(confirm,Clutter.KeyState.PRESSED);
+                await send(confirm,Clutter.KeyState.RELEASED);
+                await wait(150);
+                if (hold._popup || instance.im.getSurroundingText()[0]!==old+variant)
+                    throw Error('Variante non validée ou caractère de validation inséré');
+                console.log('GT_ACCENT_OK',nav,confirm,variant);
+            }
+        }
+        await typeEnd('. Je vais ','a');
+        if (instance.ghost!=='à' || instance.replace!=='a') throw Error('Proposition accentuée absente');
+        await tab();
+        await wait(200);
+        if (!instance.im.getSurroundingText()[0].endsWith('Je vais à')) throw Error('Validation de à');
         GLib.file_set_contents(GLib.get_home_dir()+'/middle','ok');
         await wait(250);
         const before=instance.im.getSurroundingText()[0];
