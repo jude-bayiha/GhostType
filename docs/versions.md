@@ -1,47 +1,49 @@
-# Mesures de GhostType 4.3 à 6.0
+# GhostType benchmarks from 4.3 to 6.0
 
-**Exemple de la 6.0** — Écris « Mon clavier est en panne. Je rencontre un problème avec » puis une espace. La proposition devient « mon clavier ». Avec « Ma connexion est lente » dans la première phrase, le moteur propose « ma connexion ». Ces deux cas font partie des [tests du contexte](../tests/discourse.js).
+Try `Mon clavier est en panne. Je rencontre un problème avec` followed by a space. Version 6.0 suggests `mon clavier`. Change the first sentence to `Ma connexion est lente.` and the suggestion becomes `ma connexion`. Both examples are covered by the [context tests](../tests/discourse.js).
 
-## Ce qui change à chaque étape
+## Changes by version
 
-- **4.4** — Diagnostic des finalistes, corrections accentuées, validation étendue avec Accent Hold et récupération du texte tardif des éditeurs.
-- **5.0** — Deux réseaux de neurones classent les mots concurrents à partir des quatre derniers mots. Ils ont été entraînés sur 1 026 032 positions en français et 815 913 en anglais. Les matrices quantifiées et les vocabulaires occupent ensemble 864 053 octets dans le fichier JSON.
-- **5.1** — Les fréquences du corpus permettent d’enchaîner jusqu’à trois mots après une espace. Des expressions éditoriales couvrent également des demandes courantes.
-- **5.2** — Sauvegarde locale facultative des groupes de mots répétés par application.
-- **6.0** — Les noms et associations du contexte plus éloigné peuvent départager des complétions. Le moteur reconnaît aussi quelques constructions comme « problème avec » et adapte le possessif à un équipement cité plus tôt. Les indices s’arrêtent au changement de ligne. Le réseau et les règles utilisent le texte du champ, sans service distant. Le classement linéaire est réentraîné sur 46 201 positions.
+- **4.4** adds shortlist diagnostics, accent corrections, broader confirmation keys for Accent Hold, and recovery from late editor updates.
+- **5.0** uses two neural networks to compare candidate words using the four preceding words. Training covered 1,026,032 French and 815,913 English positions. The quantized matrices and vocabularies occupy 864,053 bytes in JSON.
+- **5.1** uses corpus frequencies to suggest up to three words after a space. Built-in phrases cover common requests.
+- **5.2** adds optional per-app storage for repeated phrases.
+- **6.0** can use nouns and associations from earlier in the line to break ties. The engine recognizes constructions such as *problème avec* and adapts the possessive to an item mentioned earlier. A newline ends this context. The model and rules use the current field, with no access to previous documents.
 
-## Résultats sur 12 694 mots
+For earlier changes, see [semantic associations in 4.0](semantics.md) and [ranking in 4.3](ranking.md).
 
-Les versions ont reçu les mêmes 74 469 préfixes du jeu de contrôle Tatoeba, avec apprentissage personnel désactivé. Sur la 4.3, le mot attendu figurait parmi les cinq finalistes mais perdait au classement dans 6 220 cas. Ce diagnostic a motivé le travail de la 5.0.
+## Evaluation on 12,694 words
 
-| Version | Offres | Suite exacte | Premier mot exact | Frappes évitables |
+All versions received the same 74,469 prefixes from the Tatoeba evaluation set with personal learning disabled. In 4.3, the target made the top five but lost the ranking in 6,220 cases. This finding motivated the 5.0 networks.
+
+| Version | Suggestions | Exact completion | Correct first word | Potential keystrokes saved |
 | --- | ---: | ---: | ---: | ---: |
-| 4.3 | 47 724 | 68,92 % | 69,13 % | 23 272 |
-| 4.4 | 47 788 | 68,82 % | 69,03 % | 23 272 |
-| 5.0 | 47 788 | 71,29 % | 71,49 % | 24 527 |
-| 5.1 | 47 853 | 70,61 % | 71,51 % | 24 298 |
-| 5.2 | 47 853 | 70,61 % | 71,51 % | 24 298 |
-| 6.0 | 47 853 | 70,60 % | 71,51 % | 24 296 |
+| 4.3 | 47,724 | 68.92% | 69.13% | 23,272 |
+| 4.4 | 47,788 | 68.82% | 69.03% | 23,272 |
+| 5.0 | 47,788 | 71.29% | 71.49% | 24,527 |
+| 5.1 | 47,853 | 70.61% | 71.51% | 24,298 |
+| 5.2 | 47,853 | 70.61% | 71.51% | 24,298 |
+| 6.0 | 47,853 | 70.60% | 71.51% | 24,296 |
 
-La suite exacte exige que toute la proposition termine uniquement le mot attendu. Le second indicateur accepte une suite plus longue si son premier mot est juste. Le calcul des frappes économisées compte une validation d’une touche par cible, à la première offre strictement exacte. Ces mesures expliquent en partie le recul du score strict après la 5.0. Elles ne disent rien sur la pertinence des mots suivants.
+An exact completion must finish only the target word. First-word accuracy also credits a longer suggestion if it begins with the right word. The savings estimate charges one keystroke per target at the first exact offer. These definitions partly explain why exact accuracy fell after 5.0. Neither metric assesses the quality of subsequent words.
 
-Chaque cible du corpus est connue du lexique et les anciennes tables de fréquences ont vu le corpus complet. Le test sur des clauses isolées ne mesure ni la reprise de la phrase voisine, ni la correction d’accents manquants, ni la personnalisation. Sur [60 messages fictifs](../tests/messages.json), les scores passent de 183 à 186 suites exactes sur 265 offres, de la 4.3 à la 6.0. Ces messages ont aussi servi à vérifier les changements pendant le développement. Mesurer la généralisation demanderait un nouvel échantillon indépendant.
+All targets are in the lexicon. The older frequency tables used the full corpus. Isolated clauses do not test previous-sentence context, missing accents, or personalization. On [60 fictional messages](../tests/messages.json), exact matches rose from 183 in 4.3 to 186 in 6.0 out of 265 suggestions. These messages were also used during development. Measuring generalization requires a fresh independent sample.
 
-## Temps de réponse et compatibilité
+## Response time and compatibility
 
-Cinq passages alternés sur le même PC, avec 2 040 requêtes par passage et par version, donnent une médiane de 128 µs en 4.3 et 151 µs en 6.0 pour l’aller-retour du processus. Les 95ᵉ centiles sont de 278 et 339 µs. Ces mesures excluent l’affichage, l’anticipation et les écritures sur disque. La 6.0 ne démontre aucune accélération par dix. Dans la simulation d’anticipation, 805 réponses préparées sont réutilisées et les 2 040 résultats sont identiques au calcul à la demande.
+Five alternating runs on the same machine with 2,040 requests per run and version gave median worker round trips of 128 µs in 4.3 and 151 µs in 6.0. The 95th percentiles were 278 and 339 µs. These measurements exclude display, prefetching, and disk writes. They show no tenfold speedup.
 
-Les tests d’intégration utilisent des profils temporaires sous GNOME 51 et des champs GTK 3, GTK 4, Qt 6 et Electron. Le champ Electron est un éditeur de test avec le moteur de T3 Code. La saisie dans les conversations réelles reste à vérifier. Une application qui ne fournit pas son texte ou sa position de curseur peut rester incompatible.
+Integration tests run in temporary GNOME 51 profiles with GTK 3, GTK 4, Qt 6, and Electron fields. The Electron test uses a synthetic editor with the T3 Code runtime. Live conversations still need validation. An app that fails to report text or cursor position may receive no suggestions.
 
-## Refaire les mesures
+## Reproducing the results
 
-Utilise un clone avec les tags et l’archive de développement indiquée dans le [guide de contribution](../CONTRIBUTING.md). Le contrôle des réseaux exige NumPy et un environnement de calcul compatible. Les mesures de qualité utilisent le script de la 6.0 pour toutes les versions.
+Use a clone with the release tags and the [training archive and dependencies](../CONTRIBUTING.md#rebuild-language-data). Network checks require NumPy and a compatible computing environment. The same quality script evaluates every version.
 
 ```sh
 python3 tools/semantics.py --sample-only
 python3 tools/neural.py --check
 python3 tools/train.py --check
-base=$(mktemp -d .build/mesures.XXXXXX)
+base=$(mktemp -d .build/versions.XXXXXX)
 for ver in 4.3 4.4 5.0 5.1 5.2 6.0; do
     mkdir "$base/$ver"
     git archive "v$ver:extension" | tar -xf - -C "$base/$ver"
