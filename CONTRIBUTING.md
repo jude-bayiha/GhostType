@@ -108,3 +108,9 @@ Lance d’abord la génération des lexiques puis les autres scripts avec Python
 ### Diagnostic des propositions
 
 Exécute `gjs -m tools/diagnose.js extension tests/messages.json` ou utilise `.build/semantic-sample.json`. Chaque position appartient à une seule catégorie. `exact` compte les suites exactes, `missing` les mots absents du lexique de la langue, `ranking` les cibles battues parmi les cinq finalistes, `filtered` les cibles écartées ou sans offre et `other` les autres réponses prioritaires comme les corrections. Le grand jeu Tatoeba a été sélectionné dans les lexiques. Il ne permet donc pas de mesurer la couverture de textes libres.
+
+### Réseaux de la 5.0
+
+Les deux réseaux dans `extension/network.json` utilisent les quatre mots précédents, 16 valeurs par mot et 32 neurones avec activation tanh. Chaque langue possède son propre vocabulaire. L’entraînement utilise les autres destinations du lot comme exemples négatifs. Le score mesure une association contextuelle, sans fournir directement une probabilité. Les matrices sont quantifiées sur 8 bits et déquantifiées au chargement. Seuls les finalistes comparables et présents dans le réseau sont départagés.
+
+Pour régénérer le fichier, place l’archive Tatoeba créditée dans `.build/fra-eng.zip`. Dans un environnement Python isolé avec NumPy (essais avec 2.5.5 sur x86-64), exécute `python3 tools/neural.py`. L’option `--check` compare les octets sans les réécrire, à environnement de calcul identique. GNOME n’utilise ni Python ni NumPy pendant la saisie.
