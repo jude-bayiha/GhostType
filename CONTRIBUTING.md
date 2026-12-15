@@ -104,3 +104,7 @@ Cette étape est facultative. Les scripts réécrivent les tables de l’extensi
 | [tools/morphology.py](tools/morphology.py) | [Lexique Grammalecte 7.7](https://www.grammalecte.net/dic/lexique-grammalecte-fr-v7.7.zip) dans `.build/lexique.zip` |
 
 Lance d’abord la génération des lexiques puis les autres scripts avec Python 3 depuis la racine. Exécute le script de contexte avant celui des associations. Une fois toutes les tables en place, entraîne le classement en dernier avec `python3 tools/train.py`. Le corpus reste dans le répertoire ignoré `.build/`. Vérifie les nouvelles attributions si tu changes de corpus. Les corpus peuvent évoluer indépendamment du code. Les [notices de licence](README.md#licences) identifient les sources distribuées.
+
+### Diagnostic des propositions
+
+Exécute `gjs -m tools/diagnose.js extension tests/messages.json` ou utilise `.build/semantic-sample.json`. Chaque position appartient à une seule catégorie. `exact` compte les suites exactes, `missing` les mots absents du lexique de la langue, `ranking` les cibles battues parmi les cinq finalistes, `filtered` les cibles écartées ou sans offre et `other` les autres réponses prioritaires comme les corrections. Le grand jeu Tatoeba a été sélectionné dans les lexiques. Il ne permet donc pas de mesurer la couverture de textes libres.
