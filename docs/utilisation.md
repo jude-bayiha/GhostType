@@ -88,17 +88,17 @@ gnome-extensions install --force ./ghosttype.shell-extension.zip
 Ferme puis rouvre ta session et vérifie l’état de GhostType. Les paramètres GNOME sont conservés. Le menu « Recharger le moteur » ne recharge que le processus linguistique.
 
 <details>
-<summary>Option avancée pour passer à la version 4.4 sans fermer la session</summary>
+<summary>Option avancée pour passer à la version 5.0 sans fermer la session</summary>
 
-Cette procédure est propre à la version 4.4. Elle suppose que GhostType est déjà actif et que les nouveaux fichiers sont installés. Vérifie la provenance du paquet avant d’exécuter du code dans la console GNOME.
+Cette procédure est propre à la version 5.0. Elle suppose que GhostType est déjà actif et que les nouveaux fichiers sont installés. Vérifie la provenance du paquet avant d’exécuter du code dans la console GNOME.
 
 Ouvre la console Looking Glass avec Alt + F2, saisis `lg` et valide. Exécute la ligne suivante puis ferme la console avec Échap.
 
 ```js
-await (await import(Main.extensionManager.lookup('ghosttype@local').dir.get_uri()+'/activer.js?v=8')).activer()
+await (await import(Main.extensionManager.lookup('ghosttype@local').dir.get_uri()+'/activer.js?v=9')).activer()
 ```
 
-Le menu doit afficher « GhostType 4.4 ». « Recharger le moteur » seul actualise uniquement le processus linguistique. Un ancien client recharge le classement, mais l’anticipation et l’apprentissage par application exigent la nouvelle interface. Le gestionnaire GNOME peut conserver le numéro de la version initiale jusqu’à la prochaine session. Les réglages sont conservés et les compteurs temporaires repartent de zéro.
+Le menu doit afficher « GhostType 5.0 ». « Recharger le moteur » seul actualise uniquement le processus linguistique. Un ancien client recharge le classement, mais l’anticipation et l’apprentissage par application exigent la nouvelle interface. Le gestionnaire GNOME peut conserver le numéro de la version initiale jusqu’à la prochaine session. Les réglages sont conservés et les compteurs temporaires repartent de zéro.
 
 </details>
 

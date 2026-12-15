@@ -10,7 +10,7 @@
 
 ## Installation
 
-GhostType 4.4 cible **GNOME Shell 51 sous Wayland** avec une disposition de clavier XKB. Le paquet contient les données de français et d’anglais. Il fonctionne hors ligne, sans compte ni modèle à télécharger.
+GhostType 5.0 cible **GNOME Shell 51 sous Wayland** avec une disposition de clavier XKB. Le paquet contient les données de français et d’anglais. Il fonctionne hors ligne, sans compte ni modèle à télécharger.
 
 **L’apprentissage local est activé par défaut.** Les habitudes restent en mémoire dans la session, séparées par application. Tu peux les effacer ou couper cet apprentissage depuis le menu du clavier.
 
@@ -28,7 +28,7 @@ Pour les mises à jour, le diagnostic et la désinstallation, consulte le [guide
 
 ## Une même amorce, plusieurs suites
 
-GhostType 4.4 combine la fréquence, la grammaire et les liens entre les mots de la phrase. Il reconnaît par exemple le lien entre « billet » et « train » dans « réserver un billet de tr ». Le moteur privilégie le français et peut passer à l’anglais en fonction du texte.
+GhostType 5.0 combine la fréquence, la grammaire et les liens entre les mots de la phrase. Il reconnaît par exemple le lien entre « billet » et « train » dans « réserver un billet de tr ». Le moteur privilégie le français et peut passer à l’anglais en fonction du texte.
 
 Le paquet comprend 17 607 associations et un modèle de 39 coefficients entraîné à départager les cinq premiers mots. Quand tu continues une proposition visible, le moteur peut déjà avoir calculé la réponse à ta prochaine frappe. [Les essais de la 4.3](docs/classement.md) détaillent les progrès et les limites sur deux jeux de textes.
 
