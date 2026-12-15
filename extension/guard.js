@@ -12,10 +12,13 @@ export function snapshot(text,cursor,anchor) {
         }
     }
     const right=text.slice(offset,offset+12);
-    if (right && !/^[\s.,!?;:…»”"’)}\]]/u.test(right)) return null;
+    // Certains champs contenteditable terminent une ligne par une sentinelle.
+    // Conserver les positions et le texte exacts pour la validation.
+    const visible=right.replace(/^[\u200b\ufeff]+/u,'');
+    if ((!visible && right.length===12) || (visible && !/^[\s.,!?;:…»”"’)}\]]/u.test(visible))) return null;
     const before=Array.from(text.slice(Math.max(0,offset-320),offset)).slice(-160).join('');
     if (!/\S/u.test(before)) return null;
-    return {before,cursor,right,inline:!right || /^[\r\n]/u.test(right)};
+    return {before,cursor,right,inline:!visible || /^[\r\n]/u.test(visible)};
 }
 
 export function contextTail(...values) {

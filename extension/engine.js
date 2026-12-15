@@ -258,8 +258,16 @@ export class Engine {
             if (previous?.replace)
                 return {...previous,insert:previous.insert+' ',replace:previous.replace+' '};
         }
-        const tail = text.slice(-160).replace(/[\u00a0\u202f]/gu,' ');
-        if (/[@/_=]\S*$/u.test(tail)) return null;
+        let tail = text.slice(-160).replace(/[\u00a0\u202f]/gu,' ');
+        // Une adresse ou un chemin coupe le contexte, même avec des points.
+        // Reprendre sur les mots suivants sans apprendre le fragment technique.
+        const separator=Math.max(tail.lastIndexOf('@'),tail.lastIndexOf('/'),
+            tail.lastIndexOf('_'),tail.lastIndexOf('='),tail.lastIndexOf('\\'));
+        if (separator>=0) {
+            const end=tail.slice(separator).search(/\s/u);
+            if (end<0) return null;
+            tail=tail.slice(separator+end+1);
+        }
         const line = /[\n.!?;,:]/u.test(tail) ? tail.split(/[\n.!?;,:]/u).at(-1) : tail;
         const apostrophe=/(?:^| )(?:[cdjlmnst]|qu)['’]$/iu.test(line);
         if (!line || /[@/_=]/u.test(line) || (!apostrophe && !/[\p{L}\p{M} ]$/u.test(line))) return null;

@@ -90,3 +90,16 @@ check(reflectsKey(inline,'c'),true);
 check(reflectsKey(inline,'t'),false);
 check(reflectsKey(snapshot('👋 ac ',5,5),' '),true);
 print('OK');
+
+for (const start of ['Dans src/extension ', 'Après user_name ', 'Sur https://exemple.net/t3 ',
+    'Après moi@exemple.fr ', 'Dans la variable a=b ']) {
+    check(model.suggest(start+'je travaille ac'),'tuellement');
+    check(model.learn(start+'nous aimons les chats '),false);
+}
+check(snapshot('Je travaille ac\u200b',15,15).inline,true);
+check(snapshot('Je travaille ac\u200bencore',15,15),null);
+check(snapshot('Je travaille ac\u200b, ici',15,15).inline,false);
+check(snapshot('Je travaille ac'+'\u200b'.repeat(12)+'mot',15,15),null);
+check(model.suggest('src/extension'), '');
+check(model.suggest('moi@exemple.fr'), '');
+print('Reprise après un chemin et sentinelles des champs éditables vérifiées');
