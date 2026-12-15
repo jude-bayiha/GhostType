@@ -1,10 +1,10 @@
-# Contribuer à GhostType
+# Contributing to GhostType
 
-[Présentation](README.md) · [Guide d’utilisation](docs/utilisation.md) · [Discussions autour des problèmes](https://github.com/jude-bayiha/GhostType/issues)
+[Overview](README.md) · [User guide](docs/usage.md) · [Issues](https://github.com/jude-bayiha/GhostType/issues)
 
-## Construire le paquet
+## Build the packages
 
-Pour exécuter les tests du moteur, installe Bash, GJS avec les modules GLibUnix et GioUnix, `glib-compile-schemas`, `timeout`, `zip` et `unzip`. Le développement et les tests de l’interface ont été effectués sous Fedora 45 avec GNOME Shell 51. Les données linguistiques sont déjà présentes dans le dépôt.
+Install Bash, GJS with GLibUnix and GioUnix, `glib-compile-schemas`, `timeout`, `zip`, and `unzip`. The development environment uses Fedora 45 and GNOME Shell 51. The repository includes all language data needed at runtime.
 
 ```sh
 git clone https://github.com/jude-bayiha/GhostType.git
@@ -12,47 +12,57 @@ cd GhostType
 ./pack.sh
 ```
 
-La commande valide les schémas, exécute les tests du moteur et de la communication, puis crée deux archives.
+The script checks the schemas, runs prediction and communication tests, and builds two archives.
 
-- `ghosttype@local.shell-extension.zip` s’installe avec `gnome-extensions install ./ghosttype@local.shell-extension.zip`. Dans les versions publiées sur GitHub, le fichier s’appelle `ghosttype.shell-extension.zip`.
-- `GhostType-sources.zip` contient les sources, la documentation et les tests. Les sauvegardes et journaux de développement restent dans `.build/`.
+- `ghosttype@local.shell-extension.zip` is the installable extension. Run `gnome-extensions install ./ghosttype@local.shell-extension.zip` for a fresh installation. Add `--force` after `install` to replace an existing copy. Sign out and back in, then enable GhostType. Published releases use the filename `ghosttype.shell-extension.zip`.
+- `GhostType-sources.zip` contains the source, documentation, and tests. Local backups and development logs stay in `.build/`.
 
-## Travailler en microcommits
+## Language and commit conventions
 
-Chaque commit doit porter sur **une seule intention** et pouvoir être relu séparément. Garde les tests ciblés avec la modification quand ils vérifient le même comportement. Sépare les changements indépendants, même lorsqu’ils concernent le même fichier. Évite les commits qui mélangent formatage global, nouvelles fonctionnalités et documentation.
+Use English for commit messages, pull requests, issue descriptions, code comments, interface text, and documentation. Keep language samples, linguistic data, and quoted input in their original language. Preserve upstream attribution and license terms.
 
-Utilise un préfixe court et un verbe à l’infinitif en français. Une amélioration de l’accord au pluriel pourrait se décomposer ainsi.
+Keep microcommits focused on **one intent** so each can be reviewed independently. Include focused regression tests with the change they cover. Split unrelated edits even when they touch the same file. Avoid bundling broad formatting changes with features.
 
-1. `feat: reconnaître le pluriel après un déterminant`
-2. `test: couvrir les noms ambigus en contexte`
-3. `docs: illustrer une correction d’accord`
+Follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) with a lowercase type and a concise imperative subject. A plural agreement change might involve these commits.
 
-Vérifie la sélection avec `git diff --cached` et `git diff --cached --check`. Indique les tests exécutés dans la demande de fusion. Utilise uniquement des exemples fictifs sans identifiants ni texte privé.
+1. `feat: recognize plural nouns after determiners`
+2. `test: cover ambiguous nouns in context`
+3. `docs: show a plural agreement correction`
 
-## Où intervenir
+Check the staged changes with `git diff --cached` and `git diff --cached --check`. List the tests you ran in the pull request. Use synthetic examples without personal text or identifiers.
 
-| Composant | Rôle |
+## Code map
+
+| Component | Responsibility |
 | --- | --- |
-| [extension.js](extension/extension.js) | Intégration avec GNOME, affichage au curseur et validation |
-| [guard.js](extension/guard.js) | Limites de mot, vérification de la sélection et des raccourcis |
-| [engine.js](extension/engine.js) et [french.js](extension/french.js) | Index de préfixes, classement contextuel, flexions et corrections |
-| [semantics.js](extension/semantics.js) | Pondération des associations à distance et constructions rares ou ambiguës |
-| [ranking.js](extension/ranking.js) et [weights.js](extension/weights.js) | Reclassement des cinq premiers candidats et coefficients entraînés hors ligne |
-| [habits.js](extension/habits.js) | Mémoire temporaire par application, index par préfixe et éviction des groupes les plus anciens |
-| [client.js](extension/client.js) et [worker.js](extension/worker.js) | Communication asynchrone avec le moteur GJS local |
-| [feedback.js](extension/feedback.js) | Délais adaptatifs et compteurs en mémoire |
-| [prefs.js](extension/prefs.js) et [schéma GSettings](extension/schemas/org.gnome.shell.extensions.ghosttype.gschema.xml) | Préférences et valeurs par défaut |
+| [extension.js](extension/extension.js) | GNOME integration, previews, and acceptance |
+| [guard.js](extension/guard.js) | Word boundaries, selection checks, and shortcuts |
+| [engine.js](extension/engine.js), [french.js](extension/french.js), [diacritics.js](extension/diacritics.js) | Prefix indexes, contextual scoring, inflection, and spelling |
+| [semantics.js](extension/semantics.js), [discourse.js](extension/discourse.js) | Word associations, uncommon constructions, and the previous sentence |
+| [ranking.js](extension/ranking.js), [weights.js](extension/weights.js), [neural.js](extension/neural.js) | Shortlisting and reranking with offline-trained parameters |
+| [sequence.js](extension/sequence.js) | Multiword continuations |
+| [habits.js](extension/habits.js), [storage.js](extension/storage.js) | Per-app memory, prefix lookup, eviction, and optional storage |
+| [client.js](extension/client.js), [worker.js](extension/worker.js) | Asynchronous communication with the local GJS worker |
+| [feedback.js](extension/feedback.js) | Adaptive timing and session counters |
+| [prefs.js](extension/prefs.js), [GSettings schema](extension/schemas/org.gnome.shell.extensions.ghosttype.gschema.xml) | Preferences and defaults |
 
-Le moteur ne produit pas de phrases inédites. Les complétions de plusieurs mots s’appuient sur les expressions intégrées, personnelles ou apprises. Le classement utilise les fréquences, jusqu’à trois mots de contexte pour les enchaînements et des règles grammaticales. Les [associations sémantiques](docs/semantique.md) portent sur les huit derniers mots de la proposition. La détection de langue regarde jusqu’à cinq mots précédents. Une réponse devenue obsolète est ignorée par le client.
+Multiword predictions come from corpus transitions and built-in, custom, or learned phrases. Ranking uses frequency, up to three context words for transitions, and grammatical rules. [Semantic associations](docs/semantics.md) cover the last eight words of the clause. Language detection examines up to five preceding words. The client discards stale responses.
 
-## Vérifier une modification
+## Check a change
+
+Run `./pack.sh` for the full package checks or run individual tests from the repository root.
 
 ```sh
 gjs -m tests/engine.js
+gjs -m tests/accent.js
 gjs -m tests/semantics.js
 gjs -m tests/ranking.js
+gjs -m tests/neural.js
+gjs -m tests/sequence.js
+gjs -m tests/discourse.js
 gjs -m tests/anticipation.js
 gjs -m tests/habits.js
+bash tests/storage.sh
 gjs -m tests/feedback.js
 gjs -m tests/quality.js
 gjs -m tests/quality.js extension tests/messages.json
@@ -60,57 +70,66 @@ gjs -m tests/client.js
 gjs -m tests/transport.js
 ```
 
-Pour un changement linguistique, ajoute à [tests/engine.js](tests/engine.js) un cas qui doit aboutir et un cas voisin où le moteur doit proposer autre chose ou se taire. Le [jeu d’évaluation](tests/quality.js) contient 48 mots cibles et 12 cas de silence. Consulte le [détail du calcul](docs/utilisation.md#statistiques-et-qualité) avant de comparer les résultats.
+For language changes, add a positive case to [the engine tests](tests/engine.js) and a nearby case where a different result or silence is correct. The [quality suite](tests/quality.js) has 48 targets and 12 silence cases. Read the [metric definitions](docs/usage.md#session-statistics-and-quality) before comparing results.
 
-### Interface GNOME
+### GNOME interface
 
 ```sh
 ./tests/session.sh gtk4
 ./tests/session.sh gtk3
 ```
 
-Ces scénarios démarrent GNOME Shell dans une session Wayland isolée, avec un répertoire personnel et un bus D-Bus temporaires. Ils utilisent Python 3, PyGObject, GTK, IBus et les outils de GNOME Shell. Ils vérifient la saisie dans un vrai champ, la validation partielle, Tab, Échap, les délais, les préférences et les champs sensibles. Si les touches virtuelles ne suffisent pas à produire le texte, le scénario l’insère avec la méthode de saisie du bureau de test.
+These scenarios launch GNOME Shell in isolated Wayland sessions with temporary home directories and private D-Bus sessions. They need Python 3, PyGObject, GTK, IBus, and GNOME Shell tools. They exercise a real input field, partial acceptance, Tab, Esc, timing, preferences, and sensitive fields. If virtual keys fail to insert text, the test uses the isolated desktop input method.
 
-Les variantes facultatives `qt` et `electron` utilisent respectivement PySide6 dans `.build/qt` et un exécutable de démonstration dans `.build/electron/gt-test` avec [tests/electron.js](tests/electron.js) comme point d’entrée. Le scénario `webkit` renvoie 77 lorsque le champ ne communique pas le texte. Avec les tags correspondants, `bash tests/reload.sh 43` vérifie la migration depuis la 4.3, y compris la relance du moteur par le client précédent. `GT_OPT_OUT=yes bash tests/reload.sh 32` part de la 3.2 avec l’apprentissage explicitement désactivé. Les variantes plus anciennes dépendent d’archives de développement locales.
+The optional `qt` scenario needs PySide6 in `.build/qt`. The `electron` scenario expects a demo executable at `.build/electron/gt-test` with [tests/electron.js](tests/electron.js) as its entry point. The `webkit` scenario returns 77 when the field does not expose text.
 
-### Performances
+With the corresponding tags available, `bash tests/reload.sh 43` checks migration from 4.3, including restarting the worker through the old client. `GT_OPT_OUT=yes bash tests/reload.sh 32` starts from 3.2 with learning explicitly disabled. Earlier scenarios require local development archives.
 
-```sh
-gjs -m tests/benchmark.js extension
-```
+### Performance
 
-Pour comparer une modification locale à la dernière version validée, lance les commandes suivantes depuis la racine d’un clone Git. Le script Python alterne l’ordre d’exécution et produit des temps en microsecondes. La vérification de parité doit réussir si les suggestions sont censées rester identiques.
+Run `gjs -m tests/benchmark.js extension` for a single version. To compare the working tree with the last commit, run the commands below from a Git clone. The Python script alternates execution order and reports microseconds. Parity should hold when predictions are expected to stay unchanged.
 
 ```sh
 mkdir -p .build
 base=$(mktemp -d .build/reference.XXXXXX)
 git archive HEAD extension | tar -x -C "$base"
 gjs -m tests/parity.js "$base/extension"
-python3 tests/benchmark.py "$base/extension" extension --runs 7 --output .build/mesures.json
+python3 tests/benchmark.py "$base/extension" extension --runs 7 --output .build/benchmarks.json
 ```
 
-Les résultats distinguent le démarrage du processus, les allers-retours à vide et les prédictions sur 510 ou 2 040 saisies. Les délais d’affichage et le rendu à l’écran sont exclus. Les [mesures historiques](MESURES.md) documentent les versions antérieures à la première publication GitHub.
+Results separate startup, empty round trips, and predictions on 510 or 2,040 inputs. They exclude preview delays and rendering. [Historical benchmarks](BENCHMARKS.md) cover versions before the first GitHub release.
 
-## Régénérer les données
+## Rebuild language data
 
-Cette étape est facultative. Les scripts réécrivent les tables de l’extension et leurs crédits. Vérifie les sources, les licences et les sommes de contrôle avant de mettre à jour les données.
+This step is optional. Generators rewrite extension tables and attribution files. Check sources, licenses, and checksums before updating data.
 
-| Script | Entrée attendue |
+| Generator | Input |
 | --- | --- |
-| [tools/lexique.py](tools/lexique.py) | Python avec wordfreq 3.1.1, par exemple `uv run --python 3.12 --with wordfreq==3.1.1 tools/lexique.py` |
-| [tools/context.py](tools/context.py) | [Corpus ManyThings](https://www.manythings.org/anki/fra-eng.zip) dans `.build/fra-eng.zip` |
-| [tools/semantics.py](tools/semantics.py) | Même archive ManyThings que pour les fréquences, avec la somme SHA-256 indiquée dans [TATOEBA.txt](extension/TATOEBA.txt) |
-| [tools/train.py](tools/train.py) et [tools/candidates.js](tools/candidates.js) | Même archive, GJS et Python 3. La commande `python3 tools/train.py --check` compare les coefficients sans réécrire le fichier. |
-| [tools/morphology.py](tools/morphology.py) | [Lexique Grammalecte 7.7](https://www.grammalecte.net/dic/lexique-grammalecte-fr-v7.7.zip) dans `.build/lexique.zip` |
+| [tools/lexicon.py](tools/lexicon.py) | Python and wordfreq 3.1.1. Run `uv run --python 3.12 --with wordfreq==3.1.1 tools/lexicon.py`. |
+| [tools/context.py](tools/context.py) | [ManyThings corpus](https://www.manythings.org/anki/fra-eng.zip) at `.build/fra-eng.zip` |
+| [tools/semantics.py](tools/semantics.py) | The same archive matching the SHA-256 in [TATOEBA.txt](extension/TATOEBA.txt) |
+| [tools/morphology.py](tools/morphology.py) | [Grammalecte 7.7 lexicon](https://www.grammalecte.net/dic/lexique-grammalecte-fr-v7.7.zip) at `.build/lexique.zip` |
+| [tools/neural.py](tools/neural.py) | The same ManyThings archive, Python 3, and NumPy |
+| [tools/train.py](tools/train.py), [tools/candidates.js](tools/candidates.js) | The same archive, GJS, and Python 3. Run `python3 tools/train.py --check` to compare weights without overwriting them. |
 
-Lance d’abord la génération des lexiques puis les autres scripts avec Python 3 depuis la racine. Exécute le script de contexte avant celui des associations. Une fois toutes les tables en place, régénère les réseaux avec `python3 tools/neural.py`, puis le classement avec `python3 tools/train.py`. Le corpus reste dans le répertoire ignoré `.build/`. Vérifie les nouvelles attributions si tu changes de corpus. Les corpus peuvent évoluer indépendamment du code. Les [notices de licence](README.md#licences) identifient les sources distribuées.
+Start with the lexicons. Run the Python scripts from the repository root, generating context tables before associations. Once all tables are ready, run `python3 tools/neural.py` followed by `python3 tools/train.py`. Keep working corpora in the ignored `.build/` directory. Corpora change independently of the code. Review the [licenses and credits](README.md#licenses) when changing sources.
 
-### Diagnostic des propositions
+### Diagnose suggestions
 
-Exécute `gjs -m tools/diagnose.js extension tests/messages.json` ou utilise `.build/semantic-sample.json`. Chaque position appartient à une seule catégorie. `exact` compte les suites exactes, `missing` les mots absents du lexique de la langue, `ranking` les cibles battues parmi les cinq finalistes, `filtered` les cibles écartées ou sans offre et `other` les autres réponses prioritaires comme les corrections. Le grand jeu Tatoeba a été sélectionné dans les lexiques. Il ne permet donc pas de mesurer la couverture de textes libres.
+Run `gjs -m tools/diagnose.js extension tests/messages.json` or supply `.build/semantic-sample.json`. Each position belongs to one category.
 
-### Réseaux de la 5.0
+| Category | Meaning |
+| --- | --- |
+| `exact` | The entire completion matches the target. |
+| `missing` | The target is absent from the language lexicon. |
+| `ranking` | The target made the top five but lost to another word. |
+| `filtered` | The target was filtered out or no suggestion was made. |
+| `other` | A correction or another higher-priority response took precedence. |
 
-Les deux réseaux dans `extension/network.json` utilisent les quatre mots précédents, 16 valeurs par mot et 32 neurones avec activation tanh. Chaque langue possède son propre vocabulaire. L’entraînement utilise les autres destinations du lot comme exemples négatifs. Le score mesure une association contextuelle, sans fournir directement une probabilité. Les matrices sont quantifiées sur 8 bits et déquantifiées au chargement. Seuls les finalistes comparables et présents dans le réseau sont départagés.
+The large Tatoeba set contains only known targets, so it cannot measure coverage on unrestricted text.
 
-Pour régénérer le fichier, place l’archive Tatoeba créditée dans `.build/fra-eng.zip`. Dans un environnement Python isolé avec NumPy (essais avec 2.5.5 sur x86-64), exécute `python3 tools/neural.py`. L’option `--check` compare les octets sans les réécrire, à environnement de calcul identique. GNOME n’utilise ni Python ni NumPy pendant la saisie.
+### Neural networks introduced in 5.0
+
+The two networks in `extension/network.json` use four preceding words, 16 values per word, and 32 hidden units with tanh activation. Each language has its own vocabulary. Training uses other targets in the batch as negative examples. Scores measure contextual association and are not calibrated probabilities. Matrices use 8-bit quantization and are decoded on load. The networks compare only eligible shortlisted words in their vocabulary.
+
+To rebuild the file, use the credited archive in `.build/fra-eng.zip` and an isolated Python environment with NumPy (tested with 2.5.5 on x86-64). Run `python3 tools/neural.py`. The `--check` option compares bytes without writing the file and assumes an identical computing environment. Typing in GNOME requires neither Python nor NumPy.
