@@ -10,6 +10,8 @@ import {displayDelay,remainingDelay,SessionStats} from './feedback.js?v=7';
 import {Client} from './client.js?v=7';
 import {snapshot, matches, nextState, confirmedBoundary, reflectsKey, firstWord, sameRect, shortcut} from './guard.js?v=7';
 
+import {confirmAccent} from './accent.js?v=7';
+
 const blocked = Clutter.InputContentHintFlags.SENSITIVE_DATA | Clutter.InputContentHintFlags.HIDDEN_TEXT;
 const plain = [Clutter.InputContentPurpose.NORMAL, Clutter.InputContentPurpose.ALPHA];
 function applicationId(win) {
@@ -67,6 +69,7 @@ export default class GhostType extends Extension {
         const sync = () => {
             this._cancel();
             this.enabled = this.cfg.get_boolean('enabled');
+            this.confirmAccent = this.cfg.get_boolean('accent-confirm');
             this.learn = this.cfg.get_boolean('learn');
             this.excluded = this.cfg.get_strv('excluded').map(id=>id.toLowerCase());
             this.lang = this.cfg.get_string('language');
@@ -195,6 +198,15 @@ export default class GhostType extends Extension {
             return true;
         }
         if (release) return false;
+        if (this.enabled && this.confirmAccent && !Main.sessionMode.isLocked && !Main.overview.visible) {
+            const hold=Main.extensionManager.lookup('accent-hold@griffit.gmail.com')?.stateObj?._pressHold;
+            if (hold?._popup) {
+                this._cancel();
+                if (!confirmAccent(hold,v,c,state)) return false;
+                this.swallowed.add(c);
+                return true;
+            }
+        }
         if (!this._eligible()) {
             if (this.enabled && this.ready && global.display.focus_window && IBus.keyval_to_unicode(v))
                 this._status('Champ exclu ou incompatible');

@@ -48,6 +48,9 @@ export default class GhostPreferences extends ExtensionPreferences {
         const keys = group('Raccourcis','Ils agissent uniquement quand une proposition est visible.');
         combo(keys,'Accepter la suite','accept',['Flèche droite ou Tab','Tabulation seule','Ctrl + Espace'],['Right','Tab','<Control>space']);
         combo(keys,'Accepter un mot','word',['Alt + →','Ctrl + →'],['<Alt>Right','<Control>Right']);
+        const accent=toggle(group('Accent Hold','En mode « même touche », la lettre maintenue et les flèches parcourent les variantes. Échap annule.'),
+            'Valider la variante avec une autre touche','accent-confirm');
+        accent.subtitle='La touche de validation ne sera pas écrite. Les raccourcis restent disponibles.';
         const memory = group('Habitudes','Activé par défaut. Après deux occurrences, des groupes de deux à cinq mots connus peuvent être proposés dans la même application. Cette mémoire locale est effacée à la désactivation ou en fin de session.');
         const learning=toggle(memory,'Apprentissage local par application','learn');
         lines(group('Mes expressions','Une expression par ligne, à partir de deux mots. Ces expressions sont enregistrées dans tes réglages.'),'phrases');
