@@ -8,6 +8,7 @@ gjs -m tests/semantics.js
 gjs -m tests/ranking.js
 gjs -m tests/neural.js
 gjs -m tests/sequence.js
+gjs -m tests/discourse.js
 gjs -m tests/anticipation.js
 gjs -m tests/habits.js
 bash tests/storage.sh

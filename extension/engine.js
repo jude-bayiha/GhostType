@@ -1,3 +1,4 @@
+import {earlier, devicePhrase, topicLinks} from './discourse.js';
 import {continuation} from './sequence.js';
 import {Network} from './neural.js';
 import {Accents, accentWord} from './diacritics.js';
@@ -268,7 +269,8 @@ export class Engine {
         if (token.length > 36 || /\d$/u.test(line.slice(0,line.length-raw.length))) return null;
         const lower = key(line.includes('  ') ? line.replace(/ +/g,' ') : line);
         const phrasePrefix = raw===token ? prefix : key(token);
-        const ctx = (lower.slice(0,lower.length-phrasePrefix.length).match(words) ?? []).slice(-8);
+        const clause=lower.slice(0,lower.length-phrasePrefix.length).match(words) ?? [];
+        const ctx=clause.slice(-8);
         const langs = language === 'auto' ? both : [language];
         const weights = {fr:0,en:0};
         if (langs===both) for (const lang of langs) {
@@ -281,6 +283,7 @@ export class Engine {
             weights[lang]=weight+(lang==='fr' ? 1.25 : 0);
         }
         const primary = langs.length===1 ? language : weights.en>weights.fr ? 'en' : 'fr';
+        const topic=earlier(tail,line,clause,primary,this.ranks[primary],this.morph.forms);
         const caps = raw.length>=2 && raw===raw.toUpperCase();
         const rank = this.ranks[primary].get(prefix) ?? Infinity;
         const knownFrench = primary==='fr' && this.known.has(prefix);
@@ -341,6 +344,12 @@ export class Engine {
                 if (group) for (const {phrase,count} of group)
                     phraseMatch(phrase,phrase,tail,70+Math.log2(count));
             }
+            const extra=devicePhrase(topic,primary,lower);
+            if (extra!==null && !best) {
+                if (!extra) return null;
+                offer(extra,120,'normal');
+                return best;
+            }
             for (const tail of tails) {
                 const group=phrases[primary].get(tail.slice(0,4));
                 if (!group) continue;
@@ -361,7 +370,9 @@ export class Engine {
         const elision = phrasePrefix.slice(0,phrasePrefix.length-prefix.length);
         const play=primary==='fr' && this.semantic.fr && !elision ? playContext(ctx,raw,line) : null;
         if (play?.correction) return play.correction;
-        const links=associations(this.semantic[primary],primary,ctx,elision,prefix,play?.blocked);
+        const local=associations(this.semantic[primary],primary,ctx,elision,prefix,play?.blocked);
+        const links=exact && (frequent || prefix.length>3 || knownFrench) ? local : topicLinks(topic,this.semantic[primary],primary,
+            elision||ctx.at(-1),prefix,local,play?.blocked);
         // Une construction précise peut déjà distinguer un candidat à une lettre.
         if (primary==='fr' && prefix.length<=2 && !caps) {
             const accent=accentWord(prefix,ctx,elision);
