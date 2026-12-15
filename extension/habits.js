@@ -2,6 +2,7 @@
 // rejoignent l’index utilisé pendant la frappe.
 export class Habits {
     constructor(limit=1500) {
+        this.revision=0;
         this.limit=limit;
         this.recent=new Map();
         this.index=new Map();
@@ -12,15 +13,16 @@ export class Habits {
         this.index.clear();
     }
 
-    add(scope,phrase) {
+    add(scope,phrase,increment=1) {
         const application=scope+'\n';
         const key=application+phrase;
         const group=application+phrase.slice(0,4);
-        const entry=this.recent.get(key) ?? {phrase,count:0,group};
-        entry.count=Math.min(999,entry.count+1);
+        const entry=this.recent.get(key) ?? {scope,phrase,count:0,group};
+        entry.count=Math.min(999,entry.count+increment);
         this.recent.delete(key);
         this.recent.set(key,entry);
         if (entry.count>=2) {
+            this.revision++;
             const bucket=this.index.get(group) ?? new Set();
             bucket.delete(entry);
             bucket.add(entry);
@@ -31,6 +33,7 @@ export class Habits {
             this.recent.delete(oldest);
             const bucket=this.index.get(item.group);
             if (bucket) {
+                if (item.count>=2) this.revision++;
                 bucket.delete(item);
                 if (!bucket.size) this.index.delete(item.group);
             }

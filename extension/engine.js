@@ -216,6 +216,13 @@ export class Engine {
         }
     }
 
+    canRemember(phrase) {
+        if (phrase.length>100 || !/^[\p{L}'-]+(?: [\p{L}'-]+){1,4}$/u.test(phrase) ||
+            /\b(?:mot de passe|code secret|password|passphrase|secret|token|pin|api key)\b/u.test(phrase))
+            return false;
+        return phrase.split(' ').every(w=>this.ranks.fr.has(w) || this.ranks.en.has(w));
+    }
+
     // Seulement des suites de mots connus, jamais la ligne ou les frappes brutes.
     learn(text,scope=0) {
         if (/[\d@:/_=\\#]/u.test(text)) return false;
@@ -226,10 +233,8 @@ export class Engine {
         const seq=(end.match(words) ?? []).slice(-5);
         let changed=false;
         for (let n=2;n<=seq.length;n++) {
-            const tail=seq.slice(-n);
-            if (!tail.every(w=>this.ranks.fr.has(w) || this.ranks.en.has(w))) break;
-            const phrase=tail.join(' ');
-            if (phrase.length>100) break;
+            const phrase=seq.slice(-n).join(' ');
+            if (!this.canRemember(phrase)) break;
             this.habits.add(scope,phrase);
             changed=true;
         }

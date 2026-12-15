@@ -10,6 +10,7 @@ gjs -m tests/neural.js
 gjs -m tests/sequence.js
 gjs -m tests/anticipation.js
 gjs -m tests/habits.js
+bash tests/storage.sh
 gjs -m tests/feedback.js
 gjs -m tests/quality.js
 gjs -m tests/quality.js extension tests/messages.json

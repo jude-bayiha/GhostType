@@ -48,6 +48,7 @@ export class Client {
             const finish=this.inFlight;
             this.inFlight=null;
             this.busy=false;
+            this.onStorage?.(result.storageFailed===true);
             finish?.(result.answer);
         }
         this._flush();
@@ -55,7 +56,13 @@ export class Client {
 
     configure(settings) {
         this.queue.settings=settings;
-        if (!settings.learn) this.clear();
+        if (this.persist && settings.persist===false) this.queue.erase=true;
+        if (this.persist!==settings.persist || !settings.learn) {
+            delete this.queue.learn;
+            delete this.queue.learnScope;
+            this.queue.reset=true;
+        }
+        this.persist=settings.persist;
         this._flush();
     }
 
@@ -63,6 +70,7 @@ export class Client {
         delete this.queue.learn;
         delete this.queue.learnScope;
         this.queue.clear=true;
+        if (this.persist) this.queue.erase=true;
         this._flush();
     }
 
