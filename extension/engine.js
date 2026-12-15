@@ -367,6 +367,7 @@ export class Engine {
         // Une cible complète ne doit pas se prolonger en un dérivé (football → footballeur).
         if ((links?.get(prefix)??0)>=FRAME_BONUS) return null;
         const candidates = new Map();
+        let leader;
         const searches=[];
         let leading=-Infinity, supported=false;
         for (const lang of langs) {
@@ -429,6 +430,7 @@ export class Engine {
                         primary:lang===primary,french:lang==='fr',strong});
                 if (score>leading) {
                     leading=score;
+                    leader=word;
                     // Sur une amorce courte, la fréquence à elle seule est
                     // insuffisante. Chercher un indice grammatical ou contextuel.
                     supported=strong || n>=2 || syntax>=3.2 || prefix.length>=4;
@@ -460,10 +462,12 @@ export class Engine {
             }
         }
         if (primary==='fr' && caseSafe && (!exact || (!knownFrench && rank>5000)) && prefix.length>=3 &&
-            (!correctionOnly || prefix.length>=4) && !Array.from(candidates.values()).some(c=>c.strong)) {
+            (correctionOnly || !leader || !candidates.get(leader).strong)) {
             const accent=this.accents.find(prefix,fold(prefix),fr,this.contexts.fr,stems);
-            if (accent && (accent.length===prefix.length ||
-                (!exact && !correctionOnly && (!candidates.size || leading<4)))) {
+            // « mome » → moment et « alle » → aller gardent la priorité
+            // sur une correction en « môme » ou « allé » au milieu du mot.
+            const compatible=!leader || correctionOnly || (accent && fold(accent).startsWith(leader));
+            if (accent && compatible && (accent.length===prefix.length || (!exact && !correctionOnly))) {
                 offer(accent,100,accent.length===prefix.length ? 'normal' : 'low',raw);
                 return best;
             }

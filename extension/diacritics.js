@@ -5,7 +5,7 @@ export function accentWord(word,ctx,elision) {
     const last=ctx.at(-1)??'';
     if (word==='a' && (!last || /^(?:vais|vas|va|allons|allez|vont|suis|es|sommes|êtes|sont|été|aller|allé[es]*|arriv(?:e|er|é[es]*)|retourne|pense|penser|reste|rester|partir|jusqu|grâce|face|quant|accès|apprendre|appris|commence|commencer|réussir|prêt[e]?s?|disponible|jouer|parler|travailler|travaille|travaillez|écrire|demande|répondre|[mtl]'aider)$/u.test(last)))
         return 'à';
-    if (word==='ca' && !['le','du','un'].includes(last)) return 'ça';
+    if (word==='ca' && (!last || /^(?:comment|que|pour|si|de|tout|comme|mais|et|avec|sans|faire|veux|aime|est)$/u.test(last))) return 'ça';
     if (word==='ou' && (!last || /^(?:là|endroit|moment|jour|fois|cas|ville|pays)$/u.test(last))) return 'où';
     return null;
 }
