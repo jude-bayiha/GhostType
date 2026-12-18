@@ -1,4 +1,4 @@
-GhostType derives frequencies, associations, ranking weights, and neural networks (*-context.json, *-semantic.json, weights.js, and network.json) from French-English sentence pairs in the February 13, 2026 ManyThings.org selection of Tatoeba. These files contain no raw sentences.
+GhostType derives frequencies, associations, ranking weights, and neural models (*-context.json, *-semantic.json, weights.js, network.json, and generator.json) from French-English sentence pairs in the February 13, 2026 ManyThings.org selection of Tatoeba. These files contain no raw sentences.
 https://www.manythings.org/anki/fra-eng.zip
 https://tatoeba.org/
 CC BY 2.0 France — https://creativecommons.org/licenses/by/2.0/fr/
