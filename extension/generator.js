@@ -1,5 +1,6 @@
 // Optional autoregressive language model. It predicts a distribution over
 // 1,533 words, start, unknown and stop. It has no user-specific weights.
+import {denseScorer} from './scorer.js';
 import {unpack} from './neural.js';
 
 const width=24, windowSize=5, hidden=64, size=1536;
@@ -35,6 +36,7 @@ export class Generator {
         this.bias=unpack(bias,hidden);
         this.output=unpack(output,size*hidden);
         this.prior=unpack(prior,size);
+        this.dense=denseScorer(this.output,this.prior);
     }
 
     step(ctx,prefix='') {
@@ -51,13 +53,18 @@ export class Generator {
             }
         }
         for (let i=0;i<hidden;i++) state[i]=Math.tanh(state[i]);
+        const scores=!prefix && this.dense?.(state);
         const logits=new Float32Array(allowed.length);
         let high=-Infinity,second=-Infinity,id=0;
         for (let j=0;j<allowed.length;j++) {
             const i=allowed[j];
-            let score=this.prior[i];
-            const offset=i*hidden;
-            for (let k=0;k<hidden;k++) score+=this.output[offset+k]*state[k];
+            let score;
+            if (scores) score=scores[i];
+            else {
+                score=this.prior[i];
+                const offset=i*hidden;
+                for (let k=0;k<hidden;k++) score+=this.output[offset+k]*state[k];
+            }
             // Keep an unknown-word alternative even after filtering the lexicon.
             // A matching prefix alone is insufficient evidence for a rare word.
             if (i===1 && prefix) score-=prefix.length===1 ? 2.3 : 3.7;
@@ -68,6 +75,7 @@ export class Generator {
                 id=i;
             } else if (score>second) second=score;
         }
+        if (scores) scores.fill(0);
         if (id<3) return null;
         let total=0;
         for (let i=0;i<logits.length;i++) total+=Math.exp(logits[i]-high);
