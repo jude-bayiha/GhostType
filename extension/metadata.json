@@ -1,10 +1,10 @@
 {
   "uuid": "ghosttype@local",
   "name": "GhostType",
-  "description": "Offline English and French autocomplete with inline suggestions and corrections you approve. Local learning is on by default for each app.",
+  "description": "Offline autocomplete for English and French. Review accents, conjugation and agreement before applying a change. Includes per-app learning and optional local phrase generation.",
   "url": "https://github.com/jude-bayiha/GhostType",
   "shell-version": ["51"],
   "settings-schema": "org.gnome.shell.extensions.ghosttype",
-  "version": 16,
-  "version-name": "6.4"
+  "version": 17,
+  "version-name": "7.0"
 }

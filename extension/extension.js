@@ -6,11 +6,11 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
-import {displayDelay,remainingDelay,SessionStats} from './feedback.js?v=16';
-import {Client} from './client.js?v=16';
-import {snapshot, matches, nextState, confirmedBoundary, reflectsKey, firstWord, sameRect, shortcut} from './guard.js?v=16';
+import {displayDelay,remainingDelay,SessionStats} from './feedback.js?v=17';
+import {Client} from './client.js?v=17';
+import {snapshot, matches, nextState, confirmedBoundary, reflectsKey, firstWord, sameRect, shortcut} from './guard.js?v=17';
 
-import {confirmAccent} from './accent.js?v=16';
+import {confirmAccent} from './accent.js?v=17';
 
 // Retry at about 16, 46, 96, 176, 306 and 496 ms. The field, window,
 // selection and latest real keystroke must still match on every attempt.
@@ -24,7 +24,7 @@ const take = new Set(['Right', 'Tab', '<Alt>Right', '<Control>Right', '<Control>
 
 export default class GhostType extends Extension {
     enable() {
-        this.revision = 16;
+        this.revision = 17;
         this.cfg = this.getSettings();
         this.engine = null;
         this.recovery=0;
@@ -42,7 +42,7 @@ export default class GhostType extends Extension {
         const menu = this.indicator.menu;
         const toggle = new PopupMenu.PopupSwitchMenuItem('GhostType', false);
         menu.addMenuItem(toggle);
-        this.status = new PopupMenu.PopupMenuItem('GhostType 6.4 · Waiting for input', {reactive:false});
+        this.status = new PopupMenu.PopupMenuItem('GhostType 7.0 · Waiting for input', {reactive:false});
         menu.addMenuItem(this.status);
         toggle.connect('toggled', (_,v) => this.cfg.set_boolean('enabled', v));
         const session=new PopupMenu.PopupSubMenuMenuItem('Session statistics');
@@ -172,7 +172,7 @@ export default class GhostType extends Extension {
     _status(message) {
         if (this.generatorFailed && this.ready) message='Optional generator unavailable';
         if (this.storageFailed && this.ready) message='Local storage unavailable';
-        const title = 'GhostType 6.4 · ' + message;
+        const title = 'GhostType 7.0 · ' + message;
         if (this.status.label.text !== title) this.status.label.text = title;
     }
 
