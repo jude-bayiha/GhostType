@@ -10,6 +10,11 @@
         save.active=value;
         if (settings.get_boolean('persist')!==value) throw Error('Storage setting did not propagate');
     }
+    if (generator.active) throw Error('Generator enabled without opt-in');
+    for (const mode of [true,false]) {
+        generator.active=mode;
+        if (settings.get_boolean('local-generator')!==mode) throw Error('Generator setting did not propagate');
+    }
     if (paragraphs.active) throw Error('Extended context enabled without opt-in');
     for (const mode of [true,false]) {
         paragraphs.active=mode;

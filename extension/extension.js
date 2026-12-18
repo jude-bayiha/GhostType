@@ -75,6 +75,7 @@ export default class GhostType extends Extension {
             this._cancel();
             this.enabled = this.cfg.get_boolean('enabled');
             this.confirmAccent = this.cfg.get_boolean('accent-confirm');
+            this.generate=this.cfg.get_boolean('local-generator');
             this.paragraphs=this.cfg.get_boolean('paragraph-context');
             this.learn = this.cfg.get_boolean('learn');
             const persist=this.cfg.get_boolean('persist');
@@ -116,7 +117,8 @@ export default class GhostType extends Extension {
     _configure() {
         const learn=this.learn && this.enabled;
         if (!learn) this.applications.clear();
-        this.engine?.configure({lang:this.lang,learn,persist:this.persist,phrases:this.phrases,paragraphs:this.paragraphs});
+        this.engine?.configure({lang:this.lang,learn,persist:this.persist,phrases:this.phrases,
+            paragraphs:this.paragraphs,generate:this.enabled && this.generate});
     }
 
     _start() {
@@ -147,6 +149,12 @@ export default class GhostType extends Extension {
             const engine=new Client(this.dir,failed);
             this.engine=engine;
             this.storageFailed=false;
+            this.generatorFailed=false;
+            engine.onGenerator=failed=>{
+                if (this.engine!==engine || this.generatorFailed===failed) return;
+                this.generatorFailed=failed;
+                this._status('Ready');
+            };
             engine.onStorage=failed=>{
                 if (this.engine!==engine || this.storageFailed===failed) return;
                 this.storageFailed=failed;
@@ -162,6 +170,7 @@ export default class GhostType extends Extension {
     }
 
     _status(message) {
+        if (this.generatorFailed && this.ready) message='Optional generator unavailable';
         if (this.storageFailed && this.ready) message='Local storage unavailable';
         const title = 'GhostType 6.4 · ' + message;
         if (this.status.label.text !== title) this.status.label.text = title;

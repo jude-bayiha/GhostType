@@ -36,6 +36,8 @@ export default class GhostPreferences extends ExtensionPreferences {
         const core = group('Suggestions','Suggestions stay on this computer. Press Esc to dismiss a suggestion.');
         toggle(core,'Enable GhostType','enabled');
         combo(core,'Language','language',['Prefer French and switch to English based on context','French','English'],['auto','fr','en']);
+        const generator=toggle(core,'Generate short continuations locally','local-generator');
+        generator.subtitle='Use the bundled French and English models to suggest up to four words. Nothing is sent online. Suggestions still require your approval.';
         const paragraphs=toggle(core,'Use previous paragraphs','paragraph-context');
         paragraphs.subtitle='Suggest matching nouns from up to two previous paragraphs in the active field. The local engine receives at most 640 characters. The learning window stays unchanged.';
         const adaptive=toggle(core,'Adaptive delay','adaptive-delay');
