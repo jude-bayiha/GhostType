@@ -9,6 +9,25 @@ import {Engine} from './engine.js';
 const dir=Gio.File.new_for_uri(import.meta.url).get_parent();
 const read=name=>new TextDecoder().decode(GLib.file_get_contents(dir.get_child(name).get_path())[1]);
 const engine=Engine.load(read);
+// When Shell still has an older client in memory, its configuration does
+// not include newly introduced options. Honor the user's explicit preferences
+// without changing anything about that client's learning or storage behavior.
+function configuration(settings) {
+    if (Object.hasOwn(settings,'paragraphs')) return settings;
+    try {
+        const source=Gio.SettingsSchemaSource.new_from_directory(
+            dir.get_child('schemas').get_path(),Gio.SettingsSchemaSource.get_default(),false);
+        const schema=source.lookup('org.gnome.shell.extensions.ghosttype',false);
+        if (schema?.has_key('paragraph-context')) {
+            const cfg=new Gio.Settings({settings_schema:schema});
+            return {...settings,paragraphs:cfg.get_boolean('paragraph-context')};
+        }
+    } catch {
+        // Source tree, missing schema or a headless client. Leave options off.
+    }
+    return settings;
+}
+
 const input=new Gio.DataInputStream({base_stream:new GioUnix.InputStream({fd:0})});
 const output=new GioUnix.OutputStream({fd:1});
 const encoder=new TextEncoder();
@@ -28,7 +47,7 @@ while (true) {
     if (line===null) break;
     try {
         const req=JSON.parse(line);
-        if (req.settings) settings=req.settings;
+        if (req.settings) settings=configuration(req.settings);
         const enabled=settings.persist===true && settings.learn===true;
         if (req.clear || req.reset || enabled!==active || !settings.learn) {
             engine.habits.clear();

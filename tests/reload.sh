@@ -95,6 +95,11 @@ export default class Demo extends Extension {
                 await cached.loading;
                 const oldUI=await new Promise(resolve=>cached.engine.predict('Peux-tu changer la photo de ton pr',resolve));
                 if (oldUI?.insert!=='ofil') throw Error('New worker failed to start');
+                const check=text=>new Promise(resolve=>cached.engine.predict(text,resolve));
+                const correction=await check('Il faut que tu fait');
+                const topic=await check('Le clavier est cassé.\nJe vais changer mon cla');
+                if (correction?.insert!=='fasses' || topic?.insert!=='vier')
+                    throw Error('Cached client did not pick up the new worker or local paragraph setting');
                 console.log('GT_LOAD cached',cached.revision,oldUI.insert);
             }
             const loader=dir==='next' ? 'activate' : 'activer';
@@ -120,6 +125,7 @@ dbus-run-session -- bash -eu <<'SESSION'
 if [[ ${GT_OPT_OUT:-} == yes ]]; then
     gsettings --schemadir "$HOME/ghosttype@local/schemas" set org.gnome.shell.extensions.ghosttype learn false
 fi
+gsettings --schemadir "$HOME/next/schemas" set org.gnome.shell.extensions.ghosttype paragraph-context true
 gsettings set org.gnome.shell welcome-dialog-last-shown-version "99.0"
 gsettings set org.gnome.shell enabled-extensions "['accent-hold@griffit.gmail.com','demo@local']"
 gsettings set org.gnome.desktop.input-sources sources "[('xkb','us')]"
