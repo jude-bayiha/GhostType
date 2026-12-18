@@ -65,6 +65,29 @@ function controller(ctx,i,form) {
     return {...s,index:i};
 }
 
+// Agreement with avoir requires a direct object before the participle. Only
+// trust a nearby relative with a determined noun and an explicit subject.
+// Mere "que", an indirect clitic or a measure of time is not enough.
+const measure=/^(?:fois|jours?|nuits?|ans?|années?|mois|semaines?|minutes?|heures?|temps|durées?|mètres?|kilomètres?|kilos?|euros?|francs?|prix|poids|sommes?|preuves?|faits?|impressions?|raisons?|certitudes?|chances?)$/u;
+function relativeObject(ctx,i,form) {
+    let k=i;
+    if (/^[ls]'/u.test(ctx[i])) return null;
+    if (ctx[i].startsWith("j'")) k--;
+    else {
+        k--;
+        while (k>=1 && /^(?:lui|leur|me|te|nous|vous|ne)$/u.test(ctx[k]) &&
+            ctx[k-1]!=='que') k--;
+        if (!persons.has(bare(ctx[k]))) return null;
+        if (!ctx[k].startsWith("qu'")) k--;
+    }
+    if (k<1 || (ctx[k]!=='que' && !ctx[k].startsWith("qu'"))) return null;
+    const noun=ctx[k-1];
+    if (measure.test(bare(noun)) || noun==='qui') return null;
+    const ant=subject(ctx,k-1,form);
+    if (!ant || ant.pronoun || !ant.gender || !ant.number) return null;
+    return {gender:ant.gender,number:ant.number};
+}
+
 export function inverted(word) {
     const parts=word.match(/^([a-zà-ÿœ]{3,})(-(?:t-)?(il|elle|tu|ils|elles|nous|vous|on|je))$/u);
     if (!parts) return null;
@@ -89,7 +112,9 @@ export function construction(ctx,elision,form) {
     if (avoir.test(head) || etre.test(head)) {
         if (head==='a' && (i===0 || ctx[i-1]==='y')) return null;
         if (avoir.test(head)) {
-            // An object before avoir can change the participle. Skip that decision.
+            const direct=!inversion && relativeObject(ctx,i,form);
+            if (direct) return {mode:'past',object:true,direct};
+            // Unresolved objects can change agreement. Preserve the typed ending.
             const object=!!inversion || ctx.slice(0,i).some(w=>w==='que'||/^qu'/u.test(w)) ||
                 /^(?:[lmt]'|s')/u.test(ctx[i]) || /^(?:me|te|le|la|les|nous|vous|[tlm]'y)$/u.test(ctx[i-1]) && (i>=2 || ctx[i-1]==='les');
             return {mode:'past',object};

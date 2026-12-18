@@ -448,6 +448,9 @@ export class Engine {
                 if (best && (explicit || (boundary.confidence!=='high' && high-runner>=.75))) return best;
                 return boundary;
             }
+            // A resolved relative determines the participle completely. Do not
+            // extend "la lettre que tu as lue" to "lues" on dictionary rank.
+            if (validated && frame?.direct) return best;
             const extra=devicePhrase(topic,primary,lower);
             if (extra!==null && !best) {
                 if (!extra) return null;
@@ -625,6 +628,15 @@ export class Engine {
                 (frame.mode!=='predicate' && rival.syntax>=2.5 && rival.frequency>=3 && !this.ranks.fr.has(target)) ||
                 (rival.syntax>=2.5 && rival.frequency>=3 && frame.mode==='predicate' && !frame.gender && fr.form(leader).includes('R')));
             if (!better || target===leader) return repair;
+        }
+        if (!correctionOnly && !validated && frame?.direct && prefix.length>=3 && candidates.get(leader)?.french) {
+            // An n-gram ending in "tu as demandé" cannot see the object that
+            // controls the agreement in "la chose que tu as demandée".
+            const agreed=this.inflections.repair(leader,frame,fr.form(leader));
+            if (agreed && agreed!==leader && agreed.startsWith(prefix) && agreed.length>prefix.length) {
+                offer(agreed.slice(prefix.length),100,'normal');
+                return best;
+            }
         }
         if (!correctionOnly && !validated && frame && prefix.length>=4 &&
             (!exact || (!fr.form(prefix) && !knownFrench))) {

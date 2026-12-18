@@ -11,6 +11,30 @@ function verify(text,expected) {
     const actual=text.slice(0,text.length-result.replace.length)+result.insert;
     assert(actual===expected,JSON.stringify({text,actual,expected}));
 }
+// Assess both the repair and the stopping point. An added "s" after an
+// already correct participle is just as distracting as a replacement.
+for (const [head,typed,target] of [
+    ['Les lettres que nous avons ','ecri','écrites'],
+    ['Les fleurs que je lui ai ','donne','données'],
+    ['Les informations que nous avions ','recu','reçues'],
+    ['La décision qu’elle a ','pris','prise'],
+    ['La maison qu’il a ','construit','construite'],
+    ['Les photos que j’ai ','envo','envoyées'],
+    ['Les étudiants que nous avons ','vu','vus'],
+    ['Les etudiantes que nous avons ','vu','vues'],
+    ['Les erreurs qu’ils ont ','commise','commises'],
+    ['La question que je vous ai ','pose','posée'],
+    ['Les mesures que nous n’avons pas ','pris','prises'],
+    ['La chose que tu as ','dema','demandée'],
+    ['La lettre que tu as ','lu','lue'],
+    ['Les décisions qu’on a ','pris','prises'],
+    ['Le dossier que nous avons ','reçus','reçu'],
+    ['Les lettres que nous avons ','ecrit ','écrites '],
+]) {
+    verify(head+typed,head+target);
+    const follow=engine.predict(head+target.trimEnd());
+    assert(!follow || !follow.replace && follow.insert.startsWith(' '),head+target+' -> '+JSON.stringify(follow));
+}
 for (const pair of [
     ['Les fenetres sont ouvert','Les fenetres sont ouvertes'],
     ['La decision est important','La decision est importante'],
@@ -43,6 +67,10 @@ for (const pair of [
     else verify(...pair);
 }
 for (const text of [
+    'La preuve que tu as compris','Les heures que tu as dormi','Les années que nous avons vécu',
+    'Il faut que tu aies fini','Les pommes que tu as fait cuire','La lettre qu’il a fallu',
+    'Les femmes dont je lui ai parlé','Les gens que tu as dû','Les filles qui ont mangé',
+    'La rumeur que vous avez démentie','Une décision que tu as prise','Les photos que nous avons prises',
     'Nous vous remercions','Il vous parle','Nous nous demandons','Il a envie','Ils ont besoin',
     'Les lettres que nous avons écrites','Les idées que je vous ai données','Je ne vous ai pas vues',
     'Tu nous vois','Je veux vous parler','Je te remercie','Le bateau de mes amis arrive',

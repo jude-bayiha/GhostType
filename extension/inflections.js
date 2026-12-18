@@ -4,6 +4,7 @@ import {compatible,plainForm} from './diacritics.js';
 // form does not exist. An empty suffix is a valid form.
 const present=6, subjunctive=30;
 const stop=/^(?:alors|sauf|seul|mille|autre|avec|bien|bonsoir|car|ce|cela|comme|comment|contre|dans|de|déjà|demain|des|donc|du|elle|elles|en|encore|entre|est-ce|et|eux|ici|il|ils|je|jamais|jour|jusque|la|là|le|les|leur|leurs|lui|ma|mais|mal|me|mes|même|mieux|moi|moins|mon|ne|ni|non|nos|notre|nous|on|ou|où|par|pas|peu|plus|pour|pourquoi|puis|quand|que|qui|quoi|rien|sa|sans|se|ses|si|son|sous|souvent|sur|ta|te|tes|toi|ton|tous|tout|toujours|trop|très|tu|un|une|vers|vos|votre|vous)$/u;
+const ambiguous=/^(?:faire|laisser|coûter|valoir|peser|durer|falloir|devoir|vouloir|pouvoir)$/u;
 const movement=/^(?:aller|venir|partir|arriver|sortir|entrer|rester|monter|descendre|tomber|naître|mourir|passer|rentrer|retourner|revenir|devenir|paraître|intervenir|parvenir|repartir)$/u;
 
 function agree(row,offset,f,source) {
@@ -28,9 +29,10 @@ function inflect(frame,kind,row,slot,lemma) {
     if (kind==='n') return null;
     if (kind==='a') return mode==='description'||mode==='predicate' ? agree(row,1,frame,slot) : null;
     if (mode==='past') {
+        if (slot>=present && slot<36 && !lemma.endsWith('er')) return null;
+        if (frame.direct && !ambiguous.test(lemma))
+            return agree(row,2,frame.direct,slot>=2 && slot<=5 ? slot:2);
         if (frame.object && slot>=2 && slot<=5) return row[slot];
-        if (slot>=present && slot<36 && !lemma.endsWith('er'))
-            return null;
         return row[2];
     }
     if (mode==='predicate' || (mode==='description' && slot>=2 && slot<=5)) {
@@ -78,7 +80,7 @@ export class Inflections {
         if (finiteMode && (tags.includes(String(f.person)) && !f.subjunctive || tags.includes('R'))) return null;
         if (f.mode==='description' && tags.includes('A') && !tags.includes('N')) return null;
         if (f.mode==='infinitive' && tags.includes('I')) return null;
-        if (f.mode==='past' && (tags.includes('P') || tags.includes('R') || f.object)) return null;
+        if (f.mode==='past' && !f.direct && (tags.includes('P') || tags.includes('R') || f.object)) return null;
         if (f.mode==='predicate') {
             if ((!f.number && !f.gender) || tags.includes('R')) return null;
             if ((tags.includes('A') || tags.includes('P')) && (!f.gender || tags.includes(f.gender)) &&
@@ -111,6 +113,9 @@ export class Inflections {
                 if (f.subjunctive) consider(stem,row,freq,subjunctive+f.person-1,4);
                 else for (let offset=0;offset<24;offset+=6)
                     consider(stem,row,freq,present+offset+f.person-1,offset===0?3:1);
+            } else if (f.direct) {
+                if (!ambiguous.test(stem+row[1]))
+                    consider(stem,row,freq,2+(f.direct.number==='p'?2:0)+(f.direct.gender==='f'?1:0),3);
             } else if (f.mode==='predicate') {
                 const base=(kind==='v' ? 2 : 1)+(f.number==='p'?2:0);
                 consider(stem,row,freq,base+(f.gender==='f'?1:0),2);
@@ -126,7 +131,7 @@ export class Inflections {
         if (!f || word.length<2 || stop.test(word) || tags.includes('R')) return null;
         if (f.mode==='finite' && !f.subjunctive && tags.includes(String(f.person))) return null;
         if (f.mode==='infinitive' && tags.includes('I')) return null;
-        if (word.length===2 && f.mode!=='finite' && f.mode!=='predicate') return null;
+        if (word.length===2 && !f.direct && f.mode!=='finite' && f.mode!=='predicate') return null;
         if (f.mode==='nominal' && (word.length<3 || (word.length===3 && f.number!=='p') || (f.prenominal && word.length<=4))) return null;
         if (f.mode==='description' && !f.person && !tags.includes('A')) return null;
         if (f.mode==='infinitive' && tags.includes('N') && !tags.includes('P')) return null;
