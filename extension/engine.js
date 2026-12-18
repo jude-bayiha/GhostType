@@ -1,7 +1,7 @@
 import {Inflections} from './inflections.js';
 import {construction,inverted} from './syntax.js';
 import {Choices} from './choices.js';
-import {earlier, devicePhrase, topicLinks} from './discourse.js';
+import {earlier, devicePhrase, topicLinks, paragraphNoun} from './discourse.js';
 import {continuation} from './sequence.js';
 import {Network} from './neural.js';
 import {Accents, accentWord, plainForm} from './diacritics.js';
@@ -250,18 +250,18 @@ export class Engine {
     }
 
     // Include the original word so the client can check it again on acceptance.
-    predict(text, language='auto', custom=[], learn=false, scope=0) {
-        const result=this._predict(text,language,custom,learn,false,scope);
+    predict(text, language='auto', custom=[], learn=false, scope=0, options={}) {
+        const result=this._predict(text,language,custom,learn,false,scope,options);
         if (!learn || !this.choices.recent.size) return result;
         if (custom.length && result?.confidence==='high' &&
             custom.some(phrase=>key(phrase).endsWith(key(result.insert)))) return result;
-        return this.choices.apply(this,scope,text,result,language);
+        return this.choices.apply(this,scope,text.slice(-160),result,language);
     }
 
-    _predict(text,language,custom,learn,correctionOnly,scope) {
+    _predict(text,language,custom,learn,correctionOnly,scope,options) {
         // Keep the correction available after a single space.
         if (/\p{L} $/u.test(text)) {
-            const previous = this._predict(text.slice(0,-1),language,custom,learn,true,scope);
+            const previous = this._predict(text.slice(0,-1),language,custom,learn,true,scope,options);
             if (previous?.replace)
                 return {...previous,insert:previous.insert+' ',replace:previous.replace+' '};
         }
@@ -424,8 +424,17 @@ export class Engine {
                 return {insert:sequence.slice(prefix.length),replace:'',confidence:'normal'};
         }
         const local=associations(this.semantic[primary],primary,ctx,elision,prefix,play?.blocked);
-        const links=exact && (frequent || prefix.length>3 || knownFrench) ? local : topicLinks(topic,this.semantic[primary],primary,
+        let links=exact && (frequent || prefix.length>3 || knownFrench) ? local : topicLinks(topic,this.semantic[primary],primary,
             elision||ctx.at(-1),prefix,local,play?.blocked);
+        let remembered;
+        if (options.paragraphs && !correctionOnly && caseSafe && prefix.length>=2 &&
+            !frequent && !(exact && prefix.length>3) && !links?.size) {
+            remembered=paragraphNoun(text,primary,this.ranks[primary],this.morph.forms,
+                elision||ctx.at(-1),prefix);
+            if (remembered && !play?.blocked?.has(remembered.word))
+                links=new Map([[remembered.word,remembered.weight]]);
+            else remembered=null;
+        }
         // A specific construction can identify a candidate after just one letter.
         if (primary==='fr' && prefix.length<=5 && !caps &&
             !(correctionOnly && /^(?:la|du|sur)$/u.test(prefix))) {
@@ -548,6 +557,11 @@ export class Engine {
                 if (leading-limit>1.8) break;
                 if (!related.has(entry.word) && !boosts?.has(entry.word)) consider(entry.word,entry.rank,entry);
             }
+        }
+        if (remembered && !remembered.word.startsWith(prefix) && !repair && !exact &&
+            prefix.length>=3 && !candidates.get(leader)?.strong && !(candidates.get(leader)?.n>=2)) {
+            offer(remembered.word,100,'normal',raw);
+            return best;
         }
         if (repair) {
             const rival=candidates.get(leader);

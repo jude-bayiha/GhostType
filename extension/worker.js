@@ -46,7 +46,7 @@ while (true) {
                 if (scoped(scope)) engine.choices.record(engine,scope,text,insert,accepted);
         }
         const answer=req.text ? engine.predict(req.text,settings.lang,settings.phrases,
-            settings.learn && scoped(req.scope),req.scope) : null;
+            settings.learn && scoped(req.scope),req.scope,settings) : null;
         send({answer,storageFailed:failed});
     } catch {
         // Keep request contents out of error messages.
