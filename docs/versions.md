@@ -1,5 +1,7 @@
 # GhostType benchmarks from 4.3 to 6.0
 
+See [the 7.0 evaluation](7.0.md) for French corrections, optional generation and the 6.x milestones.
+
 Try `Mon clavier est en panne. Je rencontre un problème avec` followed by a space. Version 6.0 suggests `mon clavier`. Change the first sentence to `Ma connexion est lente.` and the suggestion becomes `ma connexion`. Both examples are covered by the [context tests](../tests/discourse.js).
 
 ## Changes by version
