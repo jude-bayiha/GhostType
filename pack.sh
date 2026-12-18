@@ -11,6 +11,7 @@ gjs -m tests/sequence.js
 gjs -m tests/discourse.js
 gjs -m tests/anticipation.js
 gjs -m tests/habits.js
+gjs -m tests/choices.js
 bash tests/storage.sh
 gjs -m tests/feedback.js
 gjs -m tests/quality.js

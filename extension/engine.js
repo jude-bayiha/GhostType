@@ -1,3 +1,4 @@
+import {Choices} from './choices.js';
 import {earlier, devicePhrase, topicLinks} from './discourse.js';
 import {continuation} from './sequence.js';
 import {Network} from './neural.js';
@@ -172,6 +173,7 @@ export class Engine {
         this.starts={};
         this.ends={};
         this.habits=new Habits();
+        this.choices=new Choices();
         this.accents=new Accents();
         for (const [lang,list] of Object.entries(lists)) {
             const ranks=this.ranks[lang]=new Map();
@@ -246,7 +248,11 @@ export class Engine {
 
     // Include the original word so the client can check it again on acceptance.
     predict(text, language='auto', custom=[], learn=false, scope=0) {
-        return this._predict(text,language,custom,learn,false,scope);
+        const result=this._predict(text,language,custom,learn,false,scope);
+        if (!learn || !this.choices.recent.size) return result;
+        if (custom.length && result?.confidence==='high' &&
+            custom.some(phrase=>key(phrase).endsWith(key(result.insert)))) return result;
+        return this.choices.apply(this,scope,text,result,language);
     }
 
     _predict(text,language,custom,learn,correctionOnly,scope) {
