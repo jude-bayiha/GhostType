@@ -110,13 +110,13 @@ export default class Demo extends Extension {
         if (GLib.getenv('GT_UPGRADE')==='2') await upgrade('v2','');
         if (GLib.getenv('GT_UPGRADE')==='3') await upgrade('v3','?v=3');
         if (GLib.getenv('GT_UPGRADE')==='31') await upgrade('v31','?v=4');
-        await upgrade('next','?v=15');
+        await upgrade('next','?v=16');
         const gt=Main.extensionManager.lookup('ghosttype@local').stateObj;
         console.log("GT_LOAD result", gt.ready, gt.learn, JSON.stringify(Main.extensionManager._extensionOrder));
         const prediction=await new Promise(resolve=>gt.engine.predict('Je travaille ac',resolve));
         const train=await new Promise(resolve=>gt.engine.predict('Un billet de tr',resolve));
         const expectedLearn=GLib.getenv('GT_OPT_OUT')!=='yes';
-        if(gt.revision===15 && train?.insert==='ain' && gt.fixedDelay===null && prediction?.confidence==='high' && prediction?.insert==='tuellement' && gt.ready && gt.learn===expectedLearn && Main.extensionManager._extensionOrder.filter(x=>x==='ghosttype@local').length===1)
+        if(gt.revision===16 && train?.insert==='ain' && gt.fixedDelay===null && prediction?.confidence==='high' && prediction?.insert==='tuellement' && gt.ready && gt.learn===expectedLearn && Main.extensionManager._extensionOrder.filter(x=>x==='ghosttype@local').length===1)
             GLib.file_set_contents(GLib.get_home_dir()+'/done','ok');
     }
 }
