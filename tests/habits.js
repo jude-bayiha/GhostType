@@ -43,3 +43,13 @@ check(suggest(1,true,['nous aimons les chiens'])==='hiens','Custom phrase priori
 engine.habits.clear();
 check(suggest(1)!=='hats' && !engine.habits.recent.size && !engine.habits.index.size,'Forgetting');
 print('Verified local learning, exclusions, isolation, and capacity');
+
+// A recognized spelling can be left intact after a space. The approvable
+// accent is still available before that space and outside the learned scope.
+for (let i=0;i<2;i++) engine.learn('un cout total ',21);
+check(engine.predict('un cout','fr',[],true,21)?.insert==='coût','Missing accent before a separator');
+check(engine.predict('un cout ','fr',[],true,21)?.insert==='total','Lost chosen spelling');
+check(engine.predict('un cout ','fr',[],true,22)?.insert==='coût ','Scope leaked');
+check(engine.predict('un cout ','fr',['un cout fixe'],true,21)?.insert==='fixe','Custom override');
+for (let i=0;i<2;i++) engine.learn('un cout annuel ',21);
+check(engine.predict('un cout ','fr',[],true,21)?.insert==='coût ','Ambiguous learned spelling');

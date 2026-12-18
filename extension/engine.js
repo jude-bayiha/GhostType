@@ -259,11 +259,15 @@ export class Engine {
     }
 
     _predict(text,language,custom,learn,correctionOnly,scope,options) {
-        // Keep the correction available after a single space.
+        // At a word boundary, an explicit phrase or a repeated local one can
+        // disambiguate a spelling the writer has chosen to keep.
+        let boundary;
         if (/\p{L} $/u.test(text)) {
             const previous = this._predict(text.slice(0,-1),language,custom,learn,true,scope,options);
-            if (previous?.replace)
-                return {...previous,insert:previous.insert+' ',replace:previous.replace+' '};
+            if (previous?.replace) {
+                boundary={...previous,insert:previous.insert+' ',replace:previous.replace+' '};
+                if (!custom.length && !(learn && this.habits.index.size)) return boundary;
+            }
         }
         let tail = text.slice(-160).replace(/[\u00a0\u202f]/gu,' ');
         // Treat addresses and paths as context boundaries even when they contain periods. Resume
@@ -395,10 +399,19 @@ export class Engine {
             }
         }
         if (tails.length) {
+            const explicit=!!best;
             if (learn) for (const tail of tails) {
                 const group=this.habits.matching(scope,tail);
                 if (group) for (const {phrase,count} of group)
                     phraseMatch(phrase,phrase,tail,70+Math.log2(count));
+            }
+            if (learn && !explicit && prefix && best?.insert.startsWith(' ')) {
+                const spelling=this._predict(text,language,[],false,true,scope,options);
+                if (spelling?.replace) return spelling;
+            }
+            if (boundary) {
+                if (best && (explicit || (boundary.confidence!=='high' && high-runner>=.75))) return best;
+                return boundary;
             }
             const extra=devicePhrase(topic,primary,lower);
             if (extra!==null && !best) {
@@ -413,6 +426,7 @@ export class Engine {
                     phraseMatch(phrase,flat,tail,38,order);
             }
         }
+        if (boundary) return boundary;
         if (best) {
             if (high-runner<0.75) best.confidence='low';
             return best;
