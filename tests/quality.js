@@ -88,8 +88,9 @@ if (control.saved!==2 || control.total!==5 || control.hit!==1 || control.early!=
 const multiple=evaluate(()=>({insert:'train de'}),['Il est en |train'],[]);
 if (multiple.correct!==0 || multiple.firstCorrect!==1) throw Error('Incorrect multiword counts');
 const engine=await model(ARGV[0]??'extension');
-const sample=ARGV[1] && ARGV[1]!=='--json' ? JSON.parse(new TextDecoder().decode(GLib.file_get_contents(ARGV[1])[1])) : null;
-const predict=text=>engine.predict(text);
+const sample=ARGV[1] && !ARGV[1].startsWith('--') ? JSON.parse(new TextDecoder().decode(GLib.file_get_contents(ARGV[1])[1])) : null;
+const options={generate:ARGV.includes('--generate')};
+const predict=text=>engine.predict(text,'auto',[],false,0,options);
 const groups=sample ? [['fr',sample.fr,[]],['en',sample.en,[]],['total',[...sample.fr,...sample.en],[]]] :
     [['examples',targets,stops]];
 const fraction=(n,d)=>d ? (n/d).toFixed(2) : '—';

@@ -80,7 +80,7 @@ function applied(text,answer) {
 function measure(name,rows) {
     let correct=0, wrong=0, missing=0;
     for (const [text,target] of rows) {
-        const answer=engine.predict(text);
+        const answer=engine.predict(text,'auto',[],false,0,{generate:ARGV.includes('--generate')});
         const wanted=target ? text.replace(/[\p{L}\p{M}-]+$/u,target) : text;
         const actual=applied(text,answer);
         if (target ? actual===wanted : !answer?.replace) { correct++; continue; }

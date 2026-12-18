@@ -7,6 +7,7 @@ const dir=ARGV[0]??'extension';
 const e=await model(dir);
 const data=JSON.parse(new TextDecoder().decode(GLib.file_get_contents(ARGV[1]??'.build/generation-test.json')[1]));
 const examples=ARGV.includes('--examples');
+const length=Number(ARGV.find(s=>s.startsWith('--prefix='))?.split('=')[1]??0);
 e.prepareGenerator(true);
 if (e.generatorFailed) throw Error('Generator unavailable');
 const normalized=s=>s.toLowerCase().replaceAll('’',"'").normalize('NFC');
@@ -17,14 +18,15 @@ function result(answer,expect) {
     return 'other';
 }
 for (const [lang,lines] of Object.entries(data)) {
-    const metrics={lang,clauses:lines.length,positions:0,changed:0,full:0,multiple:0,matchedMultiple:0,
+    const metrics={lang,length,clauses:lines.length,positions:0,changed:0,full:0,multiple:0,matchedMultiple:0,
         first:0,added:0,addedMatches:0,regressions:0,stops:0,overruns:0};
     const times=[];
     let seen=0,missed=0;
     for (const tokens of lines) {
         for (let n=2;n<=tokens.length;n++) {
-            const head=tokens.slice(0,n).join(' ')+' ';
-            const rest=tokens.slice(n).join(' ');
+            if (length && (!tokens[n] || tokens[n].length<=length)) continue;
+            const head=tokens.slice(0,n).join(' ')+' '+(tokens[n]??'').slice(0,length);
+            const rest=tokens.slice(n).join(' ').slice(length);
             metrics.positions++;
             if (!rest) metrics.stops++;
             const base=e.predict(head,lang);
@@ -41,7 +43,7 @@ for (const [lang,lines] of Object.entries(data)) {
                 metrics.multiple++;
                 if (label==='correct') metrics.matchedMultiple++;
             }
-            if (normalized(answer.insert).split(' ')[0]===tokens[n]) metrics.first++;
+            if (normalized(answer.insert).split(' ')[0]===tokens[n]?.slice(length)) metrics.first++;
             const prior=result(base,rest);
             if (prior==='silent') metrics.added++;
             if (label==='correct' && prior!=='correct') metrics.addedMatches++;
