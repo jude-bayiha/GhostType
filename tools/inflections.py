@@ -81,12 +81,12 @@ def build(source):
         stem = lo[:cutoff]
         suffixes = (kind,) + tuple(w[len(stem):] if w else None for w in forms)
         template = templates.setdefault(suffixes, len(templates))
-        for prefix in sorted({plain(w)[:3] for w in variants}):
+        for prefix in sorted({plain(w)[:4] for w in variants}):
             buckets[prefix].append(len(entries))
         entries.append([stem, template, frequency[kind, lemma]])
         counts[kind] += 1
     print('Families', dict(counts), 'templates', len(templates), 'buckets', len(buckets))
-    return dict(patterns=list(templates), entries=entries, buckets=buckets)
+    return dict(width=4, patterns=list(templates), entries=entries, buckets=buckets)
 
 
 def main():

@@ -58,7 +58,7 @@ export class Inflections {
     // hundreds of thousands of inflected forms in the GNOME process.
     matching(plain,visit,partial=false) {
         const {entries,buckets,patterns}=this.data;
-        const k=plain.slice(0,3);
+        const k=plain.slice(0,this.data.width??3);
         if (!Object.hasOwn(buckets,k)) return;
         for (const id of buckets[k]) {
             const [stem,pattern,frequency]=entries[id];
