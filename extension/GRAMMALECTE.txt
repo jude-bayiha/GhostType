@@ -1,8 +1,9 @@
 GhostType adapts the Grammalecte 7.7 French inflection lexicon by Olivier R.
-(Dicollecte) in fr-morph.json under MPL 2.0.
+(Dicollecte) in fr-morph.json and fr-inflections.json under MPL 2.0.
 Source https://www.grammalecte.net/dic/lexique-grammalecte-fr-v7.7.zip
 tools/morphology.py selects and simplifies grammatical tags, domain labels,
-and conjugations. The modified data is available as readable JSON.
+and conjugations. tools/inflections.py groups forms by lemma and shares
+suffix patterns across families. The modified data is readable JSON.
 This Source Code Form is subject to the terms of the Mozilla Public
 License, v. 2.0. If a copy of the MPL was not distributed with this
 file, You can obtain one at https://mozilla.org/MPL/2.0/.

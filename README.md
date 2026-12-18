@@ -86,4 +86,4 @@ With Accent Hold in same-key mode, you can [confirm a highlighted variant with a
 | --- | --- |
 | Word lists derived from wordfreq | [CC BY-SA 4.0](extension/SOURCES.txt) |
 | Frequencies, associations, ranking weights, and networks derived from Tatoeba via ManyThings | [CC BY 2.0 France](extension/TATOEBA.txt) |
-| Inflected forms derived from Grammalecte | [MPL 2.0](extension/GRAMMALECTE.txt) |
+| Inflected forms and conjugation tables derived from Grammalecte | [MPL 2.0](extension/GRAMMALECTE.txt) |

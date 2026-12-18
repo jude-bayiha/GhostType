@@ -108,9 +108,11 @@ This step is optional. Generators rewrite extension tables and attribution files
 | [tools/lexicon.py](tools/lexicon.py) | Python and wordfreq 3.1.1. Run `uv run --python 3.12 --with wordfreq==3.1.1 tools/lexicon.py`. |
 | [tools/context.py](tools/context.py) | [ManyThings corpus](https://www.manythings.org/anki/fra-eng.zip) at `.build/fra-eng.zip` |
 | [tools/semantics.py](tools/semantics.py) | The same archive matching the SHA-256 in [TATOEBA.txt](extension/TATOEBA.txt) |
-| [tools/morphology.py](tools/morphology.py) | [Grammalecte 7.7 lexicon](https://www.grammalecte.net/dic/lexique-grammalecte-fr-v7.7.zip) at `.build/lexique.zip` |
+| [tools/morphology.py](tools/morphology.py), [tools/inflections.py](tools/inflections.py) | [Grammalecte 7.7 lexicon](https://www.grammalecte.net/dic/lexique-grammalecte-fr-v7.7.zip) at `.build/lexique.zip` |
 | [tools/neural.py](tools/neural.py) | The same ManyThings archive, Python 3, and NumPy |
 | [tools/train.py](tools/train.py), [tools/candidates.js](tools/candidates.js) | The same archive, GJS, and Python 3. Run `python3 tools/train.py --check` to compare weights without overwriting them. |
+
+Run `python3 tools/inflections.py --check` to verify the indexed French paradigms against the credited source archive. The generated file shares suffix lists across stems. Its two nominal singular and two plural slots cover both genders. A verb has one infinitive, four participle slots, and six persons each for the present, imperfect, future, conditional, present subjunctive, and simple past. Missing forms stay empty.
 
 Start with the lexicons. Run the Python scripts from the repository root, generating context tables before associations. Once all tables are ready, run `python3 tools/neural.py` followed by `python3 tools/train.py`. Keep working corpora in the ignored `.build/` directory. Corpora change independently of the code. Review the [licenses and credits](README.md#licenses) when changing sources.
 
