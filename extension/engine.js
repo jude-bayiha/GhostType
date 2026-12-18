@@ -4,7 +4,7 @@ import {Choices} from './choices.js';
 import {earlier, devicePhrase, topicLinks, paragraphNoun} from './discourse.js';
 import {continuation} from './sequence.js';
 import {Network} from './neural.js';
-import {Accents, accentWord, plainForm} from './diacritics.js';
+import {Accents, accentWord, plainForm, occurrences} from './diacritics.js';
 import {Habits} from './habits.js';
 import {associations, FRAME_BONUS, playContext} from './semantics.js';
 import {analyse} from './french.js';
@@ -636,7 +636,7 @@ export class Engine {
                     if (Math.abs(plain.length-normalized.length)>1 || word.startsWith(prefix)) continue;
                     const accent=plain===normalized;
                     if (!accent && (prefix.length<5 || !editOne(normalized,plain))) continue;
-                    const context=lists.find(({list})=>list.some(pair=>pair[0]===word));
+                    const context=lists.find(({list})=>occurrences(list,word)>0);
                     if (prefix.length===5 && !accent && pos>4500 && !context) continue;
                     const score=bias + (accent?7:0) + (context ? context.n*3 : 0) +
                         (grammar?.score(word)??0)*0.55 - Math.log10(pos);

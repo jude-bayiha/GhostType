@@ -30,9 +30,24 @@ export function compatible(prefix,word) {
     return true;
 }
 
+// Index only public corpus entries. User input is never a cache key.
+const counts=new WeakMap();
+export function occurrences(list,word) {
+    if (!Array.isArray(list)) return 0;
+    if (list.length<24) {
+        for (let i=0;i<list.length;i++)
+            if (list[i][0]===word) return list[i][1];
+        return 0;
+    }
+    let index=counts.get(list);
+    if (!index) counts.set(list,index=new Map(list));
+    return index.get(word)??0;
+}
+
 export class Accents {
     constructor() {
         this.index=new Map();
+        this.narrow=new Map();
     }
 
     add(entry) {
@@ -44,7 +59,23 @@ export class Accents {
 
     find(prefix,plain,grammar,contexts,stems,completeOnly) {
         let best;
-        for (const entry of this.index.get(plain.slice(0,3))??[]) {
+        const key=plain.slice(0,3);
+        let bucket=this.index.get(key);
+        if (!bucket) return null;
+        if (plain.length>=4 && bucket.length>=32) {
+            let group=this.narrow.get(key);
+            if (!group) {
+                this.narrow.set(key,group=new Map());
+                for (const entry of bucket) {
+                    const fourth=entry.plain[3];
+                    if (!group.has(fourth)) group.set(fourth,[]);
+                    group.get(fourth).push(entry);
+                }
+            }
+            bucket=group.get(plain[3]);
+            if (!bucket) return null;
+        }
+        for (const entry of bucket) {
             const {word,frequency}=entry;
             if (!entry.plain.startsWith(plain) || word.startsWith(prefix) || !compatible(prefix,word)) continue;
             const exact=plain===entry.plain;
@@ -52,9 +83,8 @@ export class Accents {
             const syntax=grammar.score(word,entry);
             let score=frequency+syntax;
             for (const {phrase,n} of stems) {
-                const list=contexts[phrase];
-                const hit=Array.isArray(list) && list.find(pair=>pair[0]===word);
-                if (hit) { score+=2.6*n+Math.log2(hit[1]+1)*0.7; break; }
+                const count=occurrences(contexts[phrase],word);
+                if (count) { score+=2.6*n+Math.log2(count+1)*0.7; break; }
             }
             if (exact) score+=5;
             if (!best || score>best.score) best={word,score,syntax,exact};
