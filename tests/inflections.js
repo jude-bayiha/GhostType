@@ -36,6 +36,10 @@ for (const [head,typed,target] of [
     assert(!follow || !follow.replace && follow.insert.startsWith(' '),head+target+' -> '+JSON.stringify(follow));
 }
 for (const pair of [
+    ['Je parle franca','Je parle français'],['Mon pren','Mon prénom'],
+    ['Le comite','Le comité'],['La moitie','La moitié'],['Une cafeteria','Une cafétéria'],
+    ['Ce probleme est deja regle','Ce probleme est deja réglé'],
+    ['Elle a gare','Elle a garé'],['Ils sont tres fatigues','Ils sont tres fatigués'],
     ['Les besoin','Les besoins'],['Tu activ','Tu actives'],
     ['Elles sont très fort','Elles sont très fortes'],
     ['Ces conditions sont dur','Ces conditions sont dures'],

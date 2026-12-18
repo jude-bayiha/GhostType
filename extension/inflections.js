@@ -141,7 +141,8 @@ export class Inflections {
         // Bare nouns in common avoir constructions are not participles.
         if (f.mode==='past' && /^(?:envie|confiance|raison|tort|peur|faim|soif|chaud|froid|honte|besoin|hâte|lieu|mal|recours|chance|horreur|accès|rapport|affaire|charge)$/u.test(word))
             return null;
-        if (f.mode==='past' && tags.includes('N') && !tags.includes('P') && !tags.includes('I') && !tags.includes('V')) return null;
+        if (f.mode==='past' && tags.includes('N') && !tags.includes('P') && !tags.includes('I') &&
+            !tags.includes('V') && !word.endsWith('e')) return null;
         if (f.mode==='predicate' && tags.includes('N') && !tags.includes('V') && !tags.includes('I') && !tags.includes('A') && !tags.includes('P')) return null;
         if (f.mode==='past' && !/[éeisrutxyz]$/u.test(word)) return null;
         if (f.mode==='description' && tags.includes('N') && !tags.includes('A') &&

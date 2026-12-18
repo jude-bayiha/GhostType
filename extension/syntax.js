@@ -3,7 +3,7 @@
 const persons=new Map([['je',1],['tu',2],['il',3],['elle',3],['on',3],['ça',3],['cela',3],
     ['nous',4],['vous',5],['ils',6],['elles',6]]);
 const pronouns=/^(?:me|te|se|le|la|les|lui|leur|y|en|ne|nous|vous)$/u;
-const modifiers=/^(?:plus|si|très|beaucoup|volontiers|tellement|vraiment|complètement|simplement|mal|assez|désormais|souvent|ainsi|même|rien|déjà|bien|trop|encore|toujours|presque|pas|jamais|aussi|enfin|absolument|particulièrement|parfois|plutôt|récemment)$/u;
+const modifiers=/^(?:plus|si|très|tres|beaucoup|volontiers|tellement|vraiment|complètement|completement|simplement|mal|assez|désormais|souvent|ainsi|même|rien|déjà|deja|bien|trop|encore|toujours|presque|pas|jamais|aussi|enfin|absolument|particulièrement|parfois|plutôt|récemment)$/u;
 const restoredAuxiliary=new Map([['etes','êtes'],['etais','étais'],['etait','était'],['etions','étions'],
     ['etiez','étiez'],['etaient','étaient'],['ete','été'],['etre','être']]);
 const etre=/^(?:suis|es|est|fus|fut|furent|sommes|êtes|sont|étais|était|étions|étiez|étaient|serai|seras|sera|serons|serez|seront|serais|serait|serions|seriez|seraient|sois|soit|soyons|soyez|soient|été|être)$/u;
@@ -105,6 +105,8 @@ export function construction(ctx,elision,form) {
     if (det && !subjectOf(ctx[i-1]) && (prenominal.test(last) || !pronouns.test(ctx[i-1])) && ctx[i-1]!=='qui' && !elision)
         return {...det,mode:'nominal',prenominal:prenominal.test(last)};
     while (i>0 && modifiers.test(ctx[i])) i--;
+    if (ctx[i]==='fait' && /^(?:à|a)$/u.test(ctx[i-1]) && ctx[i-2]==='tout' && i>=3) i-=3;
+    if (i>0 && /^(?:le|la|les)$/u.test(ctx[i]) && ctx[i+1]==='plus' && etre.test(bare(ctx[i-1]))) i--;
     let head=bare(ctx[i]);
     const inversion=head.match(/^(.+?)-(?:t-)?(?:il|elle|tu|ils|elles|nous|vous|on|je)$/u);
     if (inversion) head=inversion[1];

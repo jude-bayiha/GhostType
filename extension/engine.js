@@ -31,6 +31,7 @@ function dominant(list) {
     }
     return word;
 }
+
 // Index large corpus lists on first use. Keys come exclusively from the dictionaries.
 const initials = new WeakMap();
 function matching(list,prefix) {
@@ -502,8 +503,11 @@ export class Engine {
         }
         if (frequent && prefix.length<2 && !links) return null;
         const traditional=/^(?:cout|gout|aout|couts|gouts|connaitre|paraitre|reconnaitre|naitre|ile|iles|boites?|chaines?|diner|bruler|maitrise|huitres?|traitre|plait|parait|disparaitre|couter|renaitre)$/u.test(prefix);
+        // Recognized rare spellings may also be prefixes of familiar accented
+        // words. Preserve ordinary words, especially ambiguous short ones.
+        const rare=knownFrench && rank===Infinity && prefix.length>=4;
         const canAccent=fr && (caseSafe || (caps && prefix.length>=4)) && prefix.length>=3 &&
-            (!exact || (!fr.form(prefix) && !knownFrench) || traditional);
+            (!exact || (!fr.form(prefix) && !knownFrench) || rare || traditional);
         const fixes = primary==='fr' ? mistakes : englishMistakes;
         if (!repair && caseSafe && fixes.has(prefix)) {
             offer(fixes.get(prefix),100,'high',raw);
@@ -652,8 +656,8 @@ export class Engine {
                 return best;
             }
         }
-        if ((!validated || traditional) && canAccent && (correctionOnly || !leader || !candidates.get(leader).strong)) {
-            const accent=this.accents.find(prefix,plainForm(prefix),fr,this.contexts.fr,stems,correctionOnly);
+        if ((!validated || traditional || rare) && canAccent && (correctionOnly || !leader || !candidates.get(leader).strong)) {
+            const accent=this.accents.find(prefix,plainForm(prefix),fr,this.contexts.fr,stems,correctionOnly,frame);
             // Compare both spellings in context. Keep a strong unaccented continuation
             // (for example “moment” after “le mome”) when a rare spelling competes.
             const rival=candidates.get(leader);
@@ -662,7 +666,9 @@ export class Engine {
                 (rival.syntax>=3 || /^(?:de|à|se|me|te|ne|pas|encore)$/u.test(last));
             const penalty=prefix.length===3 && !/^(?:ete|cle|age)$/u.test(prefix) ? 6 :
                 rival?.french && rival.syntax>=0 ? (accent?.exact ? 1.8 : 2.5) : 0;
-            if (accent && (correctionOnly || !leader ||
+            const plausible=!rare || traditional || (accent && (accent.exact ?
+                frame?.mode==='nominal' && fr.form(accent.word).includes('N') : accent.rank<=10000));
+            if (accent && plausible && (correctionOnly || !leader ||
                 (!preferVerb && accent.score>leading+penalty))) {
                 offer(accent.word,100,accent.exact ? 'normal' : 'low',raw);
                 return best;

@@ -44,6 +44,24 @@ export function occurrences(list,word) {
     return index.get(word)??0;
 }
 
+// Score an accent candidate against the same local construction as the
+// inflector. A shorter homograph should not automatically beat a noun after
+// a determiner or a plural adjective after a plural subject.
+function fit(frame,tags) {
+    if (!frame || !tags) return 0;
+    const {mode,person}=frame;
+    if (mode==='infinitive') return tags.includes('I') ? 3 : -1;
+    if (mode==='finite') return tags.includes(String(person)) ? 2 : 0;
+    if (mode==='past') return tags.includes('P') ? 2 : 0;
+    const nominal=mode==='nominal';
+    if (nominal && !tags.includes('N')) return 0;
+    if (!nominal && !tags.includes('A') && !tags.includes('P')) return 0;
+    const {gender,number}=frame;
+    if (gender && !tags.includes(gender) && (tags.includes('m') || tags.includes('f'))) return -3;
+    if (number && !tags.includes(number) && (tags.includes('s') || tags.includes('p'))) return -3;
+    return nominal ? 1.25 : 2.5;
+}
+
 export class Accents {
     constructor() {
         this.index=new Map();
@@ -90,7 +108,7 @@ export class Accents {
         return tags;
     }
 
-    find(prefix,plain,grammar,contexts,stems,completeOnly) {
+    find(prefix,plain,grammar,contexts,stems,completeOnly,frame) {
         let best;
         for (const entry of this.group(plain)??[]) {
             const {word,frequency}=entry;
@@ -98,13 +116,13 @@ export class Accents {
             const exact=plain===entry.plain;
             if (!exact && completeOnly) continue;
             const syntax=grammar.score(word,entry);
-            let score=frequency+syntax;
+            let score=frequency+syntax+fit(frame,entry.form);
             for (const {phrase,n} of stems) {
                 const count=occurrences(contexts[phrase],word);
                 if (count) { score+=2.6*n+Math.log2(count+1)*0.7; break; }
             }
             if (exact) score+=5;
-            if (!best || score>best.score) best={word,score,syntax,exact};
+            if (!best || score>best.score) best={word,score,syntax,exact,rank:entry.rank};
         }
         return best;
     }
