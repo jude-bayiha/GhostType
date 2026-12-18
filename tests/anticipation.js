@@ -34,3 +34,16 @@ for (const text of inputs(engine.contexts,2040)) {
 }
 check(used>0 && used<requests);
 print('2,040 identical responses,',used,'prefetch hits out of',requests);
+
+for (const prefix of ['x'.repeat(900),'🙂'.repeat(900),'x'.repeat(900)+'🙂'.repeat(80)]) {
+    const contents=prefix+'\nLa réponse est u';
+    const cursor=Array.from(contents).length;
+    const narrow=snapshot(contents,cursor,cursor);
+    const wide=snapshot(contents,cursor,cursor,true);
+    check(narrow.passage===undefined && narrow.before===wide.before);
+    check(wide.before===Array.from(contents).slice(-160).join(''));
+    check(wide.passage===Array.from(contents).slice(-640).join(''));
+    check(!matches(wide,{...wide,passage:'A'+wide.passage.slice(1)}));
+    check(matches(nextState(wide,{insert:'ne'}),snapshot(contents+'n',cursor+1,cursor+1,true)));
+}
+print('Verified separate prediction and learning windows across Unicode boundaries');
