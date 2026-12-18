@@ -1,5 +1,5 @@
 import {Inflections} from './inflections.js';
-import {construction} from './syntax.js';
+import {construction,inverted} from './syntax.js';
 import {Choices} from './choices.js';
 import {earlier, devicePhrase, topicLinks} from './discourse.js';
 import {continuation} from './sequence.js';
@@ -37,7 +37,7 @@ const mistakes = new Map(Object.entries({
     acceuil:'accueil', developpement:'développement',
     reponse:'réponse', disponibilite:'disponibilité',
     facon:'façon', peutetre:'peut-être', 'peut-etre':'peut-être', voila:'voilà', meme:'même', etre:'être',
-    debut:'début', plutot:'plutôt', surment:'sûrement', interressant:'intéressant',
+    étes:'êtes', étre:'être', etiez:'étiez', debut:'début', plutot:'plutôt', surment:'sûrement', interressant:'intéressant',
     rendezvous:'rendez-vous',
 }));
 const englishMistakes = new Map(Object.entries({
@@ -361,11 +361,25 @@ export class Engine {
         }
         const play=fr && this.semantic.fr && !elision ? playContext(ctx,raw,line) : null;
         if (play?.correction && !best) return play.correction;
-        let repair;
+        if (fr && this.inflections && !best && caseSafe && prefix.includes('-')) {
+            const pair=inverted(prefix);
+            if (pair) {
+                const {verb,person,ending}=pair;
+                const corrected=this.inflections.repair(verb,{mode:'finite',person},fr.form(verb));
+                // Preserve the inversion and its euphonic consonant. A change of
+                // ending could require adding or removing a hyphen as well.
+                if (corrected && corrected!==verb && plainForm(corrected)===plainForm(verb)) {
+                    offer(corrected+ending,100,'normal',raw);
+                    return best;
+                }
+            }
+        }
+        let repair,validated=false;
         if (frame && !best) {
             const tags=fr.form(prefix);
             const changed=this.inflections.repair(prefix,frame,tags);
-            if (changed) {
+            if (changed===prefix) validated=true;
+            else if (changed) {
                 const extend=!correctionOnly && changed.startsWith(prefix) &&
                     (frame.mode!=='finite' && !(frame.person && tags.includes('V')));
                 if (extend) offer(changed.slice(prefix.length),100,'normal');
@@ -422,8 +436,9 @@ export class Engine {
             }
         }
         if (frequent && prefix.length<2 && !links) return null;
+        const traditional=/^(?:cout|gout|aout|couts|gouts|connaitre|paraitre|reconnaitre|naitre|ile|iles|boites?|chaines?|diner|bruler|maitrise|huitres?|traitre|plait|parait|disparaitre|couter|renaitre)$/u.test(prefix);
         const canAccent=fr && (caseSafe || (caps && prefix.length>=4)) && prefix.length>=3 &&
-            (!exact || (!fr.form(prefix) && !knownFrench) || /^(?:cout|gout|aout|couts|gouts|connaitre|paraitre|reconnaitre|naitre|ile|iles)$/u.test(prefix));
+            (!exact || (!fr.form(prefix) && !knownFrench) || traditional);
         const fixes = primary==='fr' ? mistakes : englishMistakes;
         if (caseSafe && fixes.has(prefix)) {
             offer(fixes.get(prefix),100,'high',raw);
@@ -436,7 +451,7 @@ export class Engine {
                 return {insert:(original[0]==='S'?'Ç':'ç')+original.slice(1),replace:original,confidence:'normal'};
             }
         }
-        const safeToFix = caseSafe && !exact && prefix.length>=4 && prefix.length<=24;
+        const safeToFix = caseSafe && !validated && !exact && prefix.length>=4 && prefix.length<=24;
         if (correctionOnly && !safeToFix && !canAccent) return null;
         // Do not extend a complete target into a derivative (football → footballeur).
         if ((links?.get(prefix)??0)>=FRAME_BONUS) return null;
@@ -538,11 +553,21 @@ export class Engine {
             const rival=candidates.get(leader);
             const target=repair.replace ? repair.insert.toLowerCase() : prefix+repair.insert;
             const better=rival && (rival.strong || rival.n>=2 ||
-                (rival.syntax>=2.5 && rival.frequency>=3 && !this.ranks.fr.has(target)) ||
+                (frame.mode!=='predicate' && rival.syntax>=2.5 && rival.frequency>=3 && !this.ranks.fr.has(target)) ||
                 (rival.syntax>=2.5 && rival.frequency>=3 && frame.mode==='predicate' && !frame.gender && fr.form(leader).includes('R')));
             if (!better || target===leader) return repair;
         }
-        if (canAccent && (correctionOnly || !leader || !candidates.get(leader).strong)) {
+        if (!correctionOnly && !validated && frame && prefix.length>=4 &&
+            (!exact || (!fr.form(prefix) && !knownFrench))) {
+            const generated=this.inflections.complete(prefix,frame,this.ranks.fr,candidates.get(leader),fr.form);
+            if (generated) {
+                const {word,confidence}=generated;
+                if (word.startsWith(prefix)) offer(word.slice(prefix.length),100,confidence);
+                else offer(word,100,confidence,raw);
+                return best;
+            }
+        }
+        if ((!validated || traditional) && canAccent && (correctionOnly || !leader || !candidates.get(leader).strong)) {
             const accent=this.accents.find(prefix,plainForm(prefix),fr,this.contexts.fr,stems,correctionOnly);
             // Compare both spellings in context. Keep a strong unaccented continuation
             // (for example “moment” after “le mome”) when a rare spelling competes.

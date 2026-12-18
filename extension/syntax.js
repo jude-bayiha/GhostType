@@ -3,8 +3,8 @@
 const persons=new Map([['je',1],['tu',2],['il',3],['elle',3],['on',3],['ça',3],['cela',3],
     ['nous',4],['vous',5],['ils',6],['elles',6]]);
 const pronouns=/^(?:me|te|se|le|la|les|lui|leur|y|en|ne|nous|vous)$/u;
-const modifiers=/^(?:plus|si|très|assez|déjà|vraiment|bien|trop|encore|toujours|souvent|presque|pas|jamais|aussi|enfin|absolument|particulièrement|parfois|définitivement|plutôt|récemment)$/u;
-const etre=/^(?:suis|es|est|sommes|êtes|sont|étais|était|étions|étiez|étaient|serai|seras|sera|serons|serez|seront|serais|serait|serions|seriez|seraient|sois|soit|soyons|soyez|soient|été|être)$/u;
+const modifiers=/^(?:plus|si|très|volontiers|tellement|vraiment|complètement|simplement|mal|assez|désormais|souvent|ainsi|même|rien|déjà|bien|trop|encore|toujours|presque|pas|jamais|aussi|enfin|absolument|particulièrement|parfois|plutôt|récemment)$/u;
+const etre=/^(?:suis|es|est|fus|fut|furent|sommes|êtes|sont|étais|était|étions|étiez|étaient|serai|seras|sera|serons|serez|seront|serais|serait|serions|seriez|seraient|sois|soit|soyons|soyez|soient|été|être)$/u;
 const avoir=/^(?:ai|as|a|avons|avez|ont|avais|avait|avions|aviez|avaient|aurai|auras|aura|aurons|aurez|auront|aurais|aurait|aurions|auriez|auraient|aie|aies|ait|ayons|ayez|aient|avoir)$/u;
 const detPlural=/^(?:les|des|ces|mes|tes|ses|nos|vos|leurs|aux|plusieurs|quelques|certains|certaines|quels|quelles|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)$/u;
 const detMale=/^(?:le|un|ce|cet|mon|ton|son|du|au|quel|aucun|chaque|notre|votre|leur)$/u;
@@ -63,6 +63,12 @@ function controller(ctx,i,form) {
     return {...s,index:i};
 }
 
+export function inverted(word) {
+    const parts=word.match(/^([a-zà-ÿœ]{3,})(-(?:t-)?(il|elle|tu|ils|elles|nous|vous|on|je))$/u);
+    if (!parts) return null;
+    return {verb:parts[1],ending:parts[2],person:persons.get(parts[3])};
+}
+
 export function construction(ctx,elision,form) {
     if (elision==="j'") return {mode:'finite',person:1,pronoun:true};
     if (elision==="l'" && !subjectOf(ctx.at(-1))) return {mode:'nominal',number:'s',gender:''};
@@ -86,7 +92,7 @@ export function construction(ctx,elision,form) {
             return {mode:'past',object};
         }
         const s=controller(ctx,i-1,form);
-        if (/^(?:c|d)'/u.test(ctx[i])) return null;
+        if (ctx[i].startsWith("c'")) return null;
         const valid=s?.person && (s.pronoun || !ctx[i].startsWith("s'") &&
             (s.person===6 ? /^(?:sont|étaient|seront|seraient|soient)$/u : /^(?:est|était|sera|serait|soit)$/u).test(head));
         return {mode:'predicate',gender:valid?s.gender:'',number:valid?s.number:''};
