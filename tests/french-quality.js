@@ -90,6 +90,8 @@ function measure(name,rows) {
             print(JSON.stringify({text,wanted,actual}));
     }
     print(JSON.stringify({name,total:rows.length,correct,wrong,missing}));
+    if (ARGV.includes('--strict') && !name.startsWith('corpus') && (wrong||missing))
+        throw Error('Unexpected French result in '+name+' (use --verbose to see examples)');
 }
 for (const [name,rows] of Object.entries(groups)) measure(name,rows.filter(([,target])=>target));
 measure('keep',controls.concat(Object.values(groups).flat().filter(([,t])=>!t).map(([s])=>s)).map(s=>[s,'']));

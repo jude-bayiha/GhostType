@@ -46,7 +46,7 @@ export async function probe(instance) {
     for(let i=0;i<50 && global.display.focus_window?.get_title() !== 'GhostType-Test';i++) { if(i%10===0)console.log("GT_WIN",global.get_window_actors().map(a=>a.meta_window.get_title()),Main.overview.visible,global.display.focus_window?.get_title(),Main.modalCount); const w=global.get_window_actors().find(a=>a.meta_window.get_title()==="GhostType-Test"); if(w)Main.activateWindow(w.meta_window); await wait(100); }
     await wait(550);
     if(global.display.focus_window?.get_title() !== 'GhostType-Test') throw Error('Test field not found');
-    const key=async sym=>{ sym = ({"c":46,"j":36,"e":18," ":57,"v":47,"o":24,"u":22,"l":38,"a":30,"i":23,"s":31,"t":20,"d":32,"m":50})[String.fromCharCode(sym)]??106;
+    const key=async sym=>{ sym = ({"r":19,"c":46,"j":36,"e":18," ":57,"v":47,"o":24,"u":22,"l":38,"a":30,"i":23,"s":31,"t":20,"d":32,"m":50})[String.fromCharCode(sym)]??106;
         keyboard.notify_key(GLib.get_monotonic_time(),sym,Clutter.KeyState.PRESSED);
         await wait(35);
         keyboard.notify_key(GLib.get_monotonic_time(),sym,Clutter.KeyState.RELEASED);
@@ -193,6 +193,22 @@ export async function probe(instance) {
         if (!instance.im.getSurroundingText()[0].endsWith('jouer du piano'))
             throw Error('Incorrect phrase correction');
         console.log('GT_SEMANTICS_OK');
+        await typeEnd('. Vous avez envoye','r');
+        if (instance.replace!=='envoyer' || instance.ghost!=='envoyé' ||
+            !instance.im.getSurroundingText()[0].endsWith('Vous avez envoyer'))
+            throw Error('The participle must remain a suggestion until accepted');
+        await tab();
+        await wait(250);
+        if (!instance.im.getSurroundingText()[0].endsWith('Vous avez envoyé') || instance.label.visible)
+            throw Error('Incorrect participle after Tab');
+        await typeEnd('. Les fenêtres sont ouver','t');
+        if (instance.ghost!=='es' || instance.replace)
+            throw Error('Missing feminine plural suffix');
+        await key(Clutter.KEY_Right);
+        await wait(250);
+        if (!instance.im.getSurroundingText()[0].endsWith('Les fenêtres sont ouvertes'))
+            throw Error('Incorrect adjective after Right');
+        console.log('GT_FRENCH_OK');
         await typeEnd('. Le problème act','u');
         if (instance.ghost!=='el') throw Error('Missing standard preview');
         verify('normal',30);

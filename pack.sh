@@ -4,6 +4,8 @@ cd "$(dirname "$0")"
 glib-compile-schemas --strict --dry-run extension/schemas
 gjs -m tests/engine.js
 gjs -m tests/accent.js
+gjs -m tests/french-quality.js extension --strict
+gjs -m tests/inflections.js
 gjs -m tests/semantics.js
 gjs -m tests/ranking.js
 gjs -m tests/neural.js
