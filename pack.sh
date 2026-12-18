@@ -9,6 +9,8 @@ gjs -m tests/inflections.js
 gjs -m tests/semantics.js
 gjs -m tests/ranking.js
 gjs -m tests/neural.js
+gjs -m tests/generator.js
+gjs -m tests/french-quality.js extension --generate --strict
 gjs -m tests/sequence.js
 gjs -m tests/discourse.js
 gjs -m tests/anticipation.js

@@ -100,6 +100,8 @@ export default class Demo extends Extension {
                 const topic=await check('Le clavier est cassé.\nJe vais changer mon cla');
                 if (correction?.insert!=='fasses' || topic?.insert!=='vier')
                     throw Error('Cached client did not pick up the new worker or local paragraph setting');
+                const generated=await check('Cet ordinateur ne f');
+                if (generated?.insert!=='onctionne pas') throw Error('Cached client missed generator preference');
                 console.log('GT_LOAD cached',cached.revision,oldUI.insert);
             }
             const loader=dir==='next' ? 'activate' : 'activer';
@@ -115,6 +117,7 @@ export default class Demo extends Extension {
         console.log("GT_LOAD result", gt.ready, gt.learn, JSON.stringify(Main.extensionManager._extensionOrder));
         const prediction=await new Promise(resolve=>gt.engine.predict('Je travaille ac',resolve));
         const train=await new Promise(resolve=>gt.engine.predict('Un billet de tr',resolve));
+        if (!gt.generate || !gt.paragraphs) throw Error('Opted-in settings lost during upgrade');
         const expectedLearn=GLib.getenv('GT_OPT_OUT')!=='yes';
         if(gt.revision===16 && train?.insert==='ain' && gt.fixedDelay===null && prediction?.confidence==='high' && prediction?.insert==='tuellement' && gt.ready && gt.learn===expectedLearn && Main.extensionManager._extensionOrder.filter(x=>x==='ghosttype@local').length===1)
             GLib.file_set_contents(GLib.get_home_dir()+'/done','ok');
@@ -126,6 +129,7 @@ if [[ ${GT_OPT_OUT:-} == yes ]]; then
     gsettings --schemadir "$HOME/ghosttype@local/schemas" set org.gnome.shell.extensions.ghosttype learn false
 fi
 gsettings --schemadir "$HOME/next/schemas" set org.gnome.shell.extensions.ghosttype paragraph-context true
+gsettings --schemadir "$HOME/next/schemas" set org.gnome.shell.extensions.ghosttype local-generator true
 gsettings set org.gnome.shell welcome-dialog-last-shown-version "99.0"
 gsettings set org.gnome.shell enabled-extensions "['accent-hold@griffit.gmail.com','demo@local']"
 gsettings set org.gnome.desktop.input-sources sources "[('xkb','us')]"

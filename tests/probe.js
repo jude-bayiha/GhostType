@@ -46,7 +46,7 @@ export async function probe(instance) {
     for(let i=0;i<50 && global.display.focus_window?.get_title() !== 'GhostType-Test';i++) { if(i%10===0)console.log("GT_WIN",global.get_window_actors().map(a=>a.meta_window.get_title()),Main.overview.visible,global.display.focus_window?.get_title(),Main.modalCount); const w=global.get_window_actors().find(a=>a.meta_window.get_title()==="GhostType-Test"); if(w)Main.activateWindow(w.meta_window); await wait(100); }
     await wait(550);
     if(global.display.focus_window?.get_title() !== 'GhostType-Test') throw Error('Test field not found');
-    const key=async sym=>{ sym = ({"r":19,"c":46,"j":36,"e":18," ":57,"v":47,"o":24,"u":22,"l":38,"a":30,"i":23,"s":31,"t":20,"d":32,"m":50})[String.fromCharCode(sym)]??106;
+    const key=async sym=>{ sym = ({"f":33,"r":19,"c":46,"j":36,"e":18," ":57,"v":47,"o":24,"u":22,"l":38,"a":30,"i":23,"s":31,"t":20,"d":32,"m":50})[String.fromCharCode(sym)]??106;
         keyboard.notify_key(GLib.get_monotonic_time(),sym,Clutter.KeyState.PRESSED);
         await wait(35);
         keyboard.notify_key(GLib.get_monotonic_time(),sym,Clutter.KeyState.RELEASED);
@@ -232,6 +232,17 @@ export async function probe(instance) {
                 throw Error('Unexpected paragraph context');
         }
         console.log('GT_CONTEXT_OK');
+        instance.cfg.set_boolean('local-generator',true);
+        await wait(150);
+        await typeEnd('. Cet ordinateur ne ','f');
+        if (instance.ghost!=='onctionne pas' || instance.replace)
+            throw Error('No generated suffix in the editor');
+        await tab();
+        await wait(250);
+        if (!instance.im.getSurroundingText()[0].endsWith('Cet ordinateur ne fonctionne pas'))
+            throw Error('Generated suffix was not committed correctly');
+        instance.cfg.set_boolean('local-generator',false);
+        console.log('GT_GENERATOR_OK');
         await typeEnd('. Le problème act','u');
         if (instance.ghost!=='el') throw Error('Missing standard preview');
         verify('normal',30);

@@ -22,6 +22,10 @@ try {
         client.configure({lang:'fr',learn:false,phrases:[],paragraphs});
         check(((await predict(message))?.insert==='vier')===paragraphs);
     }
+    for (const generate of [false,true,false]) {
+        client.configure({lang:'auto',learn:false,phrases:[],paragraphs:false,generate});
+        check(((await predict('Cet ordinateur ne f'))?.insert==='onctionne pas')===generate);
+    }
     const phrases=Array(5000).fill('autre expression très longue');
     phrases.push('une expression très précise');
     client.configure({lang:'fr',learn:false,phrases});
