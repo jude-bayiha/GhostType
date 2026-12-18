@@ -4,7 +4,7 @@
 
 ## First steps
 
-Follow the [installation instructions](../README.md#installation). Check your GNOME version with `gnome-shell --version` and your session type with `echo "$XDG_SESSION_TYPE"`. This guide uses the English labels from the current source. The original 6.0 release has French menus.
+Follow the [installation instructions](../README.md#installation). Check your GNOME version with `gnome-shell --version` and your session type with `echo "$XDG_SESSION_TYPE"`. GhostType 7.0 uses English menu labels.
 
 Try these examples with the default settings. Context and personal phrases can change how many letters you need to type.
 
@@ -50,6 +50,14 @@ A correction can replace several words. After `Je veux jouer au pia`, the previe
 ### Multiword suggestions
 
 After a space, the engine can suggest two or three words if the corpus shows a frequent, dominant continuation. Type `Si tu as` followed by a space to get `besoin de`. Built-in phrases and your own phrases can be longer. Try `Please let me kn` for `ow if you have any questions`. When only the first word fits, use Alt + →.
+
+### Optional local generation
+
+Turn on **Preferences → Suggestions → Generate short continuations locally**. The worker loads two small language models from the package. Each looks at up to five previous words and the first zero, one or two letters of the next word. It can offer up to four words when the other predictors are silent. It does not write to the field by itself.
+
+Try `Je n’avais au` for `cune idée`, `Il était malade la se` for `maine dernière`, or `You never listen ` for `to me`. A trailing space is part of the last example. Press Alt + → to keep just the first word. The generator may produce a grammatical but unintended suggestion. Esc dismisses it.
+
+The model has a small, fixed vocabulary. It never trains on personal input. You can disable it independently of paragraph context or learning. If the menu says **Optional generator unavailable**, other suggestions remain available. Reinstall a complete release package if a model file is missing.
 
 ### Accents and Accent Hold
 
@@ -113,17 +121,15 @@ gnome-extensions install --force ./ghosttype.shell-extension.zip
 Sign out and back in, then check the GhostType menu. GNOME preserves your settings. **Reload engine** only refreshes the language worker.
 
 <details>
-<summary>Advanced option for upgrading to 6.0 without signing out</summary>
+<summary>Advanced option for upgrading to 7.0 without signing out</summary>
 
-Use this procedure only when GhostType is already running and the new 6.0 files are installed. Verify the package source before running code in GNOME.
-
-Press Alt + F2, enter `lg`, and press Enter to open Looking Glass. Run the following line for the published 6.0 package, then press Esc.
+If the 7.0 files are already in the active extension directory and GhostType is running, you can reload its interface in the current session. Only run code from a verified package. Press Alt + F2, enter `lg` and press Enter to open Looking Glass. Paste this line, press Enter and then Esc.
 
 ```js
-await (await import(Main.extensionManager.lookup('ghosttype@local').dir.get_uri()+'/activer.js?v=12')).activer()
+await (await import(Main.extensionManager.lookup('ghosttype@local').dir.get_uri()+'/activate.js?v=17')).activate()
 ```
 
-For a build from the current source, use `activate.js` and `activate()` in that command. The legacy spelling is supported as well. The menu should show **GhostType 6.0**. Storage, accent confirmation, and Electron retries require the updated interface. GNOME may keep showing the original version number until the next session. Settings survive the upgrade and temporary counters reset.
+Check for **GhostType 7.0** in the keyboard menu. The GNOME Extensions app may still report the older metadata until the next session. Restarting only the worker loads the new language data and generator. An older interface can still limit the input to 160 characters and cannot send acceptance feedback. The new interface enables the wider context, feedback and updated input handling. Settings survive an upgrade. Temporary counters reset.
 
 </details>
 
@@ -136,7 +142,7 @@ gnome-extensions disable ghosttype@local
 gnome-extensions uninstall ghosttype@local
 ```
 
-## Explicit feedback in 6.1
+## Explicit feedback
 
 With local learning enabled, two explicit acceptances can bring a completion forward in the same app after the same two words. GhostType respects word boundaries, corrections, and competing choices. Two Esc dismissals of the same word in context hide it until you type further. Typing past a suggestion, moving the cursor, or closing the field does not count as a rejection. Partial acceptance counts for the first word only.
 
@@ -155,5 +161,8 @@ Type normally, with or without accents. A gray suffix extends the current word. 
 | Les fenêtres sont ouvert | Les fenêtres sont ouvertes |
 | Vous avez envoyer | Vous avez envoyé |
 | Il faut que tu fait | Il faut que tu fasses |
+| Mon pren | Mon prénom |
+| Les lettres que nous avons ecri | Les lettres que nous avons écrites |
+| Les etudiantes sont arrivee | Les etudiantes sont arrivées |
 
 The engine uses a nearby subject, auxiliary or noun phrase to narrow the choices. It can miss distant subjects and unusual word orders. Homophones and words with several valid spellings remain ambiguous. Review the suggestion before accepting it. Select **English** to disable French suggestions.
