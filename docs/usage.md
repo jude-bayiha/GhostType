@@ -65,12 +65,15 @@ With Accent Hold 2.10 in same-key mode, enable **Confirm the selected variant wi
 - **Estimated keystrokes saved** subtracts the shortcut cost from the inserted characters, with a minimum of zero per acceptance. Corrections are excluded.
 - **Letters typed before an accepted suggestion** averages the prefix length when an accepted completion first appeared. A word offered after a space starts at zero.
 - **Dismissed with Esc** counts explicit dismissals. Continued typing alone does not indicate a bad suggestion.
+- **No matching suggestion** counts requests that received text but produced no preview.
+- **Late text updates recovered** counts usable updates after one or more retries.
+- **Unavailable field updates** counts timeouts while waiting for a usable field. Rapidly superseded requests are dropped without counting a timeout.
 
 Run `gjs -m tests/quality.js` to evaluate predictions independently of personal habits. It replays all prefixes of 48 French and English target words and 12 cases where silence is expected. It compares the entire suggestion with the target, counts one acceptance per word at the first exact match, and includes silent positions in the total. Plausible alternatives can count as errors. This set includes development examples and supports version comparisons. It cannot estimate performance on unseen text.
 
 ## Settings and privacy
 
-The keyboard menu in the top bar lets you pause GhostType, open preferences, and clear learned phrases. The status line reports the latest outcome without showing your text. **Reload engine** restarts the local worker, clears temporary memory, and loads updated dictionaries without restarting GNOME Shell.
+The keyboard menu in the top bar lets you pause GhostType, open preferences, and clear learned phrases. The status line reports the latest outcome without showing your text. **Reload engine** restarts the local worker, clears temporary memory, and loads updated dictionaries without restarting GNOME Shell. If a running worker exits unexpectedly, GhostType attempts one automatic restart within a 30-second window. It discards pending edits. Repeated exits or startup failures require a manual reload.
 
 The worker receives up to 160 preceding characters through private pipes by default, or up to 640 when you opt in to paragraph context. The extension also checks the word boundary on the right. GhostType sends nothing over the network and keeps no keystroke log. It skips reported sensitive fields, declared password fields, recognized terminals, and excluded apps. Some apps report field types late or incorrectly, especially if a focused field becomes confidential. Add these apps to **Excluded apps** before entering sensitive text.
 
@@ -97,7 +100,7 @@ Phrases entered under **My phrases** stay in GNOME settings and are available to
 3. Read the menu status. For **Engine stopped**, choose **Reload engine**. For **Excluded or unsupported field**, check the exclusion list and field type. **The app has not updated the text** means the field did not supply fresh text in time. **Text received, no suggestion** means the engine received text and declined to complete it.
 4. If behavior varies by app, [report the issue](https://github.com/jude-bayiha/GhostType/issues/new/choose) with the app version and a fictional sentence. XWayland fields, some WebKitGTK views, and non-XKB input methods may omit required information.
 
-GhostType retries missing Electron field updates for up to 180 ms after a keystroke. It never reconstructs text from keystroke history. An active selection, a complete word, or a very short prefix can also suppress suggestions in a compatible field.
+GhostType retries missing updates for about half a second after a keystroke and drops a request after 650 ms without usable text. No preview is accepted if the focus, caret, or field contents have changed. It never reconstructs text from keystroke history. An active selection, a complete word, or a very short prefix can also suppress suggestions in a compatible field.
 
 ## Updating
 
