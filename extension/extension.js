@@ -12,6 +12,9 @@ import {snapshot, matches, nextState, confirmedBoundary, reflectsKey, firstWord,
 
 import {confirmAccent} from './accent.js?v=15';
 
+// Retry at about 16, 46, 96, 176, 306 and 496 ms. The field, window,
+// selection and latest real keystroke must still match on every attempt.
+const retries=[16,30,50,80,130,190];
 const blocked = Clutter.InputContentHintFlags.SENSITIVE_DATA | Clutter.InputContentHintFlags.HIDDEN_TEXT;
 const plain = [Clutter.InputContentPurpose.NORMAL, Clutter.InputContentPurpose.ALPHA];
 function applicationId(win) {
@@ -296,28 +299,32 @@ export default class GhostType extends Extension {
                 GLib.compute_checksum_for_string(GLib.ChecksumType.SHA256,id,-1) : this.applications.size+1);
         }
         const scope=id ? this.applications.get(id) : undefined;
-        this.pending={win,scope,focus:this.im.currentFocus,
-            rect:this.im._cursorRect,before,separator,continuation,expected,prepared,until:GLib.get_monotonic_time()+650000};
+        const started=GLib.get_monotonic_time();
+        this.pending={win,scope,focus:this.im.currentFocus,started,retries:0,
+            rect:this.im._cursorRect,before,separator,continuation,expected,prepared,until:started+650000};
         // Some Electron fields update the GNOME cache before the signal or skip the second
         // signal. Retry only after a real keystroke in the same field. Never infer the text.
         const request=this.pending;
-        let attempts=0;
-        this.refresh=GLib.timeout_add(GLib.PRIORITY_DEFAULT,45,()=>{
-            if (this.pending!==request || !this._eligible() ||
-                request.focus!==this.im.currentFocus || request.win!==global.display.focus_window) {
-                this.refresh=0;
+        const retry=()=>{
+            this.refresh=0;
+            if (this.pending!==request || request.latest) return GLib.SOURCE_REMOVE;
+            if (!this._eligible() || request.focus!==this.im.currentFocus ||
+                request.win!==global.display.focus_window || GLib.get_monotonic_time()>request.until) {
                 this._cancel();
                 return GLib.SOURCE_REMOVE;
             }
+            request.retries++;
             this.im.request_surrounding?.();
             if (this.pending===request && !request.latest) this._update();
-            if (this.pending!==request || request.latest) return GLib.SOURCE_REMOVE;
-            if (++attempts<4) return GLib.SOURCE_CONTINUE;
-            this.refresh=0;
+            if (this.pending===request && !request.latest && request.retries<retries.length)
+                this.refresh=GLib.timeout_add(GLib.PRIORITY_DEFAULT,retries[request.retries],retry);
             return GLib.SOURCE_REMOVE;
-        });
+        };
+        this.refresh=GLib.timeout_add(GLib.PRIORITY_DEFAULT,retries[0],retry);
         this.timer=GLib.timeout_add(GLib.PRIORITY_DEFAULT,650,()=>{
             this.timer=0;
+            if (this.pending!==request) return GLib.SOURCE_REMOVE;
+            this.stats.unavailable++;
             this._status(this.pending?.invalid ? 'Unsupported cursor position or selection' : 'The app has not updated the text');
             this._cancel();
             return GLib.SOURCE_REMOVE;
@@ -338,8 +345,11 @@ export default class GhostType extends Extension {
             GLib.get_monotonic_time()>p.until) { this._cancel(); return; }
         p.invalid=!!values[0] && !current;
         if (!reflectsKey(current,p.expected) || matches(current,p.before) || matches(current,p.latest)) return;
+        if (!p.latest && p.retries) this.stats.recovered++;
         p.latest=current;
-        const received=GLib.get_monotonic_time();
+        // After four retries the field has already exceeded the adaptive delay.
+        // A manually chosen delay always starts on receipt of the field text.
+        const received=this.fixedDelay===null && p.retries>=4 ? p.started : GLib.get_monotonic_time();
         // A field may update several times per keystroke. Keep only the latest prediction and
         // timer, even during computation.
         this._discardPreview();
@@ -375,6 +385,7 @@ export default class GhostType extends Extension {
                     return GLib.SOURCE_REMOVE;
                 }
                 if (!result?.insert) {
+                    this.stats.noMatch++;
                     this._status('Text received, no suggestion');
                     this._cancel();
                     return GLib.SOURCE_REMOVE;

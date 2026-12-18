@@ -37,5 +37,7 @@ check(stats.letters,2);
 check(stats.completed,2);
 check(stats.saved,14);
 check(Object.values(stats).every(Number.isInteger),true);
-check(stats.lines().length,4);
+check(stats.lines().length,7);
+check(stats.recovered+stats.noMatch+stats.unavailable,0);
+check(!stats.lines().join(' ').includes('probleme'),true);
 print('Verified adaptive delays and session counters');

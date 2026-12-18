@@ -13,6 +13,9 @@ export function remainingDelay(target,elapsedUs) {
 
 // Session counters contain no text, application list, or history.
 export class SessionStats {
+    unavailable=0;
+    recovered=0;
+    noMatch=0;
     shown=0;
     accepted=0;
     escaped=0;
@@ -43,6 +46,9 @@ export class SessionStats {
         return [
             'Accepted · '+this.accepted+' of '+this.shown+' ('+percent(this.accepted)+')',
             'Estimated keystrokes saved · '+this.saved,
+            'No matching suggestion · '+this.noMatch,
+            'Late text updates recovered · '+this.recovered,
+            'Unavailable field updates · '+this.unavailable,
             'Letters typed before an accepted suggestion · '+early,
             'Dismissed with Esc · '+this.escaped+' ('+percent(this.escaped)+')',
         ];

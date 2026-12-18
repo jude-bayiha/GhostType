@@ -158,16 +158,27 @@ export async function probe(instance) {
         await wait(200);
         const before=instance.im.getSurroundingText()[0];
         const original=instance._update;
+        const recovered=instance.stats.recovered;
         let silent=true;
         instance._update=()=>{ if (!silent) original(); };
         await key('c'.charCodeAt(0));
         if (instance.im.getSurroundingText()[0]===before) await echo('c');
+        // The first accepted field snapshot arrives outside the old 180 ms budget.
+        await wait(170);
+        if (instance.ghost) throw Error('Preview appeared without a field update');
         silent=false;
-        await wait(300);
+        await wait(340);
         instance._update=original;
-        if (instance.ghost!=='tuellement') throw Error('Late text update missed');
+        if (instance.ghost!=='tuellement' || instance.stats.recovered!==recovered+1)
+            throw Error('Late text update missed');
         console.log('GT_LATE_OK');
         instance._cancel();
+        const unavailable=instance.stats.unavailable;
+        instance._expect(instance._snapshot(),null,null,'x');
+        await wait(740);
+        if (instance.pending || instance.ghost || instance.refresh || instance.stats.unavailable!==unavailable+1)
+            throw Error('A missing update must expire without guessing the field');
+        console.log('GT_TIMEOUT_OK');
     }
     if (['gtk3','gtk4'].includes(toolkit)) {
         const counts=instance.stats;
