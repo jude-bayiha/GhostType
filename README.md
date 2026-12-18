@@ -10,7 +10,7 @@
 
 ## Installation
 
-GhostType 6.0 targets **GNOME Shell 51 on Wayland** with an XKB keyboard layout. The package includes English and French language data. It needs no account, network connection, or additional model download.
+GhostType 6.1 targets **GNOME Shell 51 on Wayland** with an XKB keyboard layout. The package includes English and French language data. It needs no account, network connection, or additional model download.
 
 **Local learning is on by default.** GhostType keeps learned phrases in memory for the session, separately for each app. [Saving phrases to disk](docs/usage.md#saving-learned-phrases) is optional. You can clear learned phrases or turn off learning in the keyboard menu.
 
