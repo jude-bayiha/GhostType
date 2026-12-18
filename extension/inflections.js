@@ -77,7 +77,8 @@ export class Inflections {
         if (f.mode==='description' && !f.person) return null;
         const tags=rival?.french ? form(rival.word) : '';
         const finiteMode=f.mode==='finite'||f.mode==='description';
-        if (finiteMode && (tags.includes(String(f.person)) && !f.subjunctive || tags.includes('R'))) return null;
+        if (finiteMode && (tags.includes(String(f.person)) && !f.subjunctive ||
+            tags.includes('R') && (rival.n || f.mode!=='finite'))) return null;
         if (f.mode==='description' && tags.includes('A') && !tags.includes('N')) return null;
         if (f.mode==='infinitive' && tags.includes('I')) return null;
         if (f.mode==='past' && !f.direct && (tags.includes('P') || tags.includes('R') || f.object)) return null;
@@ -128,7 +129,9 @@ export class Inflections {
     }
 
     repair(word,f,tags) {
-        if (!f || word.length<2 || stop.test(word) || tags.includes('R')) return null;
+        if (!f || word.length<2 || stop.test(word)) return null;
+        if (tags.includes('R') && !(f.mode==='predicate' && tags.includes('A') &&
+            /^(?:forte?|fin|juste|haut|grave|pareil|dur|net)$/u.test(word))) return null;
         if (f.mode==='finite' && !f.subjunctive && tags.includes(String(f.person))) return null;
         if (f.mode==='infinitive' && tags.includes('I')) return null;
         if (word.length===2 && !f.direct && f.mode!=='finite' && f.mode!=='predicate') return null;
@@ -166,6 +169,9 @@ export class Inflections {
                 if (!literal && (f.mode==='nominal' || f.mode==='description') && (proposal===source || word.length<5)) continue;
                 if (kind==='n' && f.mode==='nominal' && !tags.includes('A') && (slot-1)%2===0 &&
                     f.gender==='f' && f.number==='s') continue;
+                // A verb invariable with avoir can share its stem with an
+                // adjective inflected after être ("elles sont demeurées").
+                if (past && f.mode==='predicate' && tags.includes('A') && row[2]===row[5]) continue;
                 if (proposal===word) {
                     best=word;
                     return true;

@@ -36,6 +36,11 @@ for (const [head,typed,target] of [
     assert(!follow || !follow.replace && follow.insert.startsWith(' '),head+target+' -> '+JSON.stringify(follow));
 }
 for (const pair of [
+    ['Les besoin','Les besoins'],['Tu activ','Tu actives'],
+    ['Elles sont très fort','Elles sont très fortes'],
+    ['Ces conditions sont dur','Ces conditions sont dures'],
+    ['Les images sont net','Les images sont nettes'],
+    ['Elles sont demeuré','Elles sont demeurées'],
     ['Les fenetres sont ouvert','Les fenetres sont ouvertes'],
     ['La decision est important','La decision est importante'],
     ['Une idee interes','Une idee intéressante'],
@@ -71,7 +76,7 @@ for (const text of [
     'Il faut que tu aies fini','Les pommes que tu as fait cuire','La lettre qu’il a fallu',
     'Les femmes dont je lui ai parlé','Les gens que tu as dû','Les filles qui ont mangé',
     'La rumeur que vous avez démentie','Une décision que tu as prise','Les photos que nous avons prises',
-    'Nous vous remercions','Il vous parle','Nous nous demandons','Il a envie','Ils ont besoin',
+    'Elles sont bien','Elles vont vite','Elles sont très vite','Nous vous remercions','Il vous parle','Nous nous demandons','Il a envie','Ils ont besoin',
     'Les lettres que nous avons écrites','Les idées que je vous ai données','Je ne vous ai pas vues',
     'Tu nous vois','Je veux vous parler','Je te remercie','Le bateau de mes amis arrive',
     'Nous avons été','Tu es partie','Je suis sûre','Vous êtes arrivée','Je suis allé au cinéma',

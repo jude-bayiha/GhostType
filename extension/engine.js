@@ -457,12 +457,16 @@ export class Engine {
                 offer(extra,120,'normal');
                 return best;
             }
+            const personalized=!!best;
             for (const tail of tails) {
                 const group=phrases[primary].get(tail.slice(0,4));
                 if (!group) continue;
                 for (const {flat,phrase,order} of group)
                     phraseMatch(phrase,flat,tail,38,order);
             }
+            // Finish the current noun before a generic expression starts
+            // another word. Explicit phrases and learned habits keep priority.
+            if (!personalized && repair && frame.mode==='nominal' && best?.insert.startsWith(' ')) return repair;
         }
         if (boundary) return boundary;
         if (best) {
