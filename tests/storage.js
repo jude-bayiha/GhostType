@@ -39,7 +39,14 @@ try {
     check(rows.length===3 && rows.every(([id,,n])=>id===scope && n===2),'Phrases or counters');
     for (const item of [file,storage.dir])
         check(!(item.query_info('unix::mode',0,null).get_attribute_uint32('unix::mode')&0o077),'Permissions');
+    const saved=read();
+    const dismissed='Je prépare la réu';
+    for (let i=0;i<2;i++) client.record(dismissed,'nion',false,scope);
+    check(!await new Promise(resolve=>client.predict(dismissed,resolve,scope)) &&
+        read()===saved,'Votes must stay in memory');
     await start();
+    check((await new Promise(resolve=>client.predict(dismissed,resolve,scope)))?.insert==='nion',
+        'Restart resets explicit feedback');
     check(await predict() && !await predict(other) && !await predict(1),'Per-app restore');
     client.configure({...settings,learn:false});
     check(!await predict() && file.query_exists(null),'Pause');

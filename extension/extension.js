@@ -244,6 +244,8 @@ export default class GhostType extends Extension {
                 const replace = this.replace;
                 const extra = full || (part && replace) ? this.ghost : part ? firstWord(this.ghost) : '';
                 const more = !replace && extra && extra !== this.ghost;
+                const scope=this.scope;
+                const offered=this.ghost;
                 this._cancel();
                 if (extra) {
                     if (replace) {
@@ -256,6 +258,8 @@ export default class GhostType extends Extension {
                     this.im.commit(extra);
                     this.stats.accept(extra,!!replace,full ? this.accept : this.word);
                 } else this.stats.escaped++;
+                // Only the explicit shortcut for a current, visible offer counts as a vote.
+                if (!replace && scope && this.learn) this.engine.record(before,offered,!!extra,scope);
                 this.swallowed.add(c);
                 return true;
             }
@@ -372,6 +376,7 @@ export default class GhostType extends Extension {
                 }
                 this.pending=null;
                 this.from=current;
+                this.scope=p.scope;
                 this.win=p.win;
                 this.focus=p.focus;
                 this._show(result,p.rect);
@@ -476,7 +481,7 @@ export default class GhostType extends Extension {
         this.awaitingRect=false;
         this.label?.hide();
         if (this.label) this.label.text = '';
-        this.from = this.replace = this.ghost = this.win = this.focus = this.rect = this.pending = null;
+        this.scope = this.from = this.replace = this.ghost = this.win = this.focus = this.rect = this.pending = null;
     }
 
     disable() {

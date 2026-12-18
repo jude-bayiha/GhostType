@@ -60,6 +60,7 @@ export class Client {
         if (this.persist!==settings.persist || !settings.learn) {
             delete this.queue.learn;
             delete this.queue.learnScope;
+            delete this.queue.votes;
             this.queue.reset=true;
         }
         this.persist=settings.persist;
@@ -69,6 +70,7 @@ export class Client {
     clear() {
         delete this.queue.learn;
         delete this.queue.learnScope;
+        delete this.queue.votes;
         this.queue.clear=true;
         if (this.persist) this.queue.erase=true;
         this._flush();
@@ -77,6 +79,13 @@ export class Client {
     learn(text,scope) {
         this.queue.learn=text;
         this.queue.learnScope=scope;
+        this._flush();
+    }
+
+    record(text,insert,accepted,scope) {
+        const votes=this.queue.votes??=[];
+        if (votes.length>=8) votes.shift();
+        votes.push({text,insert,accepted,scope});
         this._flush();
     }
 

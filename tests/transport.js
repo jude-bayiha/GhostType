@@ -44,6 +44,20 @@ try {
     client.configure({lang:'fr',learn:false,phrases:[]});
     client.configure({lang:'fr',learn:true,phrases:[]});
     check(!await cats(2));
+    const again={lang:'auto',learn:true,phrases:[]};
+    client.configure(again);
+    const early='Je prépare la ré';
+    const later=early+'u';
+    const before=(await predict(early,1))?.insert;
+    for (let n=0;n<2;n++) client.record(later,'nion',true,1);
+    check((await predict(early,1))?.insert==='union' && (await predict(early,2))?.insert===before);
+    client.clear();
+    check((await predict(early,1))?.insert===before);
+    for (let n=0;n<2;n++) client.record(later,'nion',false,1);
+    check(!await predict(later,1) && (await predict(later,2))?.insert==='nion');
+    client.configure({...again,learn:false});
+    client.configure(again);
+    check((await predict(later,1))?.insert==='nion');
     check(!errors);
 } finally {
     client.close();

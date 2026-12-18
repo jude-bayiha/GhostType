@@ -30,7 +30,10 @@ while (true) {
         const req=JSON.parse(line);
         if (req.settings) settings=req.settings;
         const enabled=settings.persist===true && settings.learn===true;
-        if (req.clear || req.reset || enabled!==active || !settings.learn) engine.habits.clear();
+        if (req.clear || req.reset || enabled!==active || !settings.learn) {
+            engine.habits.clear();
+            engine.choices.clear();
+        }
         if (req.erase) access(()=>storage.remove());
         if (enabled && !req.erase && (enabled!==active || req.reset)) access(()=>storage.load(engine));
         active=enabled;
@@ -38,6 +41,10 @@ while (true) {
         if (req.learn && settings.learn && scoped(req.learnScope) &&
             engine.learn(req.learn,req.learnScope) && active && !failed && revision!==engine.habits.revision)
             access(()=>storage.save(engine.habits));
+        if (settings.learn && Array.isArray(req.votes)) {
+            for (const {scope,text,insert,accepted} of req.votes)
+                if (scoped(scope)) engine.choices.record(engine,scope,text,insert,accepted);
+        }
         const answer=req.text ? engine.predict(req.text,settings.lang,settings.phrases,
             settings.learn && scoped(req.scope),req.scope) : null;
         send({answer,storageFailed:failed});
