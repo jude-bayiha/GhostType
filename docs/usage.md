@@ -39,7 +39,9 @@ Confidence depends on the gap between candidates, prefix length, and context. It
 
 ## Contextual suggestions
 
-GhostType 6.0 can use nouns and associations from the previous sentence on the same line. Try `Mon clavier est cassé. Je cherche mon cla` and `Ma connexion est lente. Je dois vérifier la con`. A newline ends this context. The engine sees at most 160 preceding characters and does not read other documents. Suggestions resume on ordinary words after links and paths. Keep typing if the previous topic is no longer relevant.
+By default, GhostType can use nouns and associations from the previous sentence on the same line. Try `Mon clavier est cassé. Je cherche mon cla` and `Ma connexion est lente. Je dois vérifier la con`. A newline ends this context. The engine sees at most 160 preceding characters and does not read other documents. Suggestions resume on ordinary words after links and paths. Keep typing if the previous topic is no longer relevant.
+
+**Use previous paragraphs** is off by default. Turn it on in Preferences to include up to two earlier paragraphs in the active field, within a total of 640 preceding characters. For example, write `Le clavier est cassé.` on one line and type `Je vais changer mon cl` on the next. The engine looks for a matching dictionary word after a determiner, skips ambiguous or private-looking passages, and forgets the wider context between requests. Learning still uses at most 160 characters. Some applications supply only the current line.
 
 Compare `Je réserve un billet de tr` and `Je réserve un billet d’av`. The word *billet*, the preposition, and the prefix point to *train* and *avion* respectively. The bundled associations and ranking model work even when personal learning is off. With `Peux-tu changer la photo de ton pr`, the model favors *profil*.
 
@@ -70,7 +72,7 @@ Run `gjs -m tests/quality.js` to evaluate predictions independently of personal 
 
 The keyboard menu in the top bar lets you pause GhostType, open preferences, and clear learned phrases. The status line reports the latest outcome without showing your text. **Reload engine** restarts the local worker, clears temporary memory, and loads updated dictionaries without restarting GNOME Shell.
 
-The worker receives up to 160 preceding characters through private pipes. The extension also checks the word boundary on the right. GhostType sends nothing over the network and keeps no keystroke log. It skips reported sensitive fields, declared password fields, recognized terminals, and excluded apps. Some apps report field types late or incorrectly, especially if a focused field becomes confidential. Add these apps to **Excluded apps** before entering sensitive text.
+The worker receives up to 160 preceding characters through private pipes by default, or up to 640 when you opt in to paragraph context. The extension also checks the word boundary on the right. GhostType sends nothing over the network and keeps no keystroke log. It skips reported sensitive fields, declared password fields, recognized terminals, and excluded apps. Some apps report field types late or incorrectly, especially if a focused field becomes confidential. Add these apps to **Excluded apps** before entering sensitive text.
 
 ### Per-app learning
 
