@@ -12,7 +12,8 @@ const now=GLib.get_monotonic_time;
 const engine=await model(path);
 const original=Array.from({length:510},(_,i)=>samples[i%samples.length]);
 const distinct=inputs(engine.contexts,2040);
-const settings={lang:'auto',learn:false,phrases:[]};
+const generate=ARGV.includes('--generate');
+const settings={lang:'auto',learn:false,phrases:[],generate,paragraphs:generate};
 const stats={};
 function summarize(name,values) {
     values.sort((a,b)=>a-b);
@@ -22,7 +23,7 @@ function direct(name,batch) {
     const times=[];
     for (const text of batch) {
         const start=now();
-        engine.predict(text);
+        engine.predict(text,settings.lang,settings.phrases,false,0,settings);
         times.push(now()-start);
     }
     summarize(name,times);
@@ -30,6 +31,8 @@ function direct(name,batch) {
 
 const start=now();
 const client=new Client(dir,()=>{throw Error('Engine stopped');});
+let generatorFailed=false;
+client.onGenerator=failed=>{generatorFailed=failed;};
 const predict=text=>new Promise(resolve=>client.predict(text,resolve));
 async function roundtrip(name,batch) {
     const times=[];
@@ -46,6 +49,8 @@ try {
     if (!client.ready) throw Error('Startup failed');
     stats.startup=[now()-start];
     await predict('je travaille ac');
+    stats.firstResponse=[now()-start];
+    if (generate && generatorFailed) throw Error('Worker could not load optional weights');
     for (const text of ['Je travaille ac','Je travaille act','Je travaille actu']) {
         client.predict(text,()=>{throw Error('Stale response');});
         client.discard();
@@ -61,6 +66,8 @@ try {
 } finally {
     client.close();
 }
+engine.prepareGenerator?.(generate);
+if (generate && engine.generatorFailed) throw Error('Engine could not load optional weights');
 direct('direct510',original);
 direct('direct2040',distinct);
 direct('warm510',original);
