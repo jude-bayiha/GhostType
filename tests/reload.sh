@@ -22,8 +22,10 @@ mkdir -m 700 "$XDG_RUNTIME_DIR"
 extensions="$XDG_DATA_HOME/gnome-shell/extensions"
 mkdir -p "$extensions/demo@local"
 mkdir "$HOME/ghosttype@local"
-export GT_UPGRADE="${1:-40}"
-if [[ $GT_UPGRADE == 43 ]]; then
+export GT_UPGRADE="${1:-60}"
+if [[ $GT_UPGRADE == 60 ]]; then
+    git archive v6.0:extension | tar -xf - -C "$HOME/ghosttype@local"
+elif [[ $GT_UPGRADE == 43 ]]; then
     git archive v4.3:extension | tar -xf - -C "$HOME/ghosttype@local"
 elif [[ $GT_UPGRADE == 40 ]]; then
     git archive v4.0:extension | tar -xf - -C "$HOME/ghosttype@local"
@@ -61,7 +63,7 @@ export default class Demo extends Extension {
         const run=new (async function(){}).constructor('Main','Gio','global',parts.join(';'));
         for(let i=0;i<2;i++)console.log('GT_LOAD',await run(Main,Gio,global));
         const e=Main.extensionManager.lookup('ghosttype@local');
-        const previous={'32':5,'40':6,'43':7}[GLib.getenv('GT_UPGRADE')];
+        const previous={'32':5,'40':6,'43':7,'60':12}[GLib.getenv('GT_UPGRADE')];
         if (previous) await e.stateObj.loading;
         else await wait(1800);
         if (!e.stateObj.ready || (previous ? e.stateObj.revision!==previous : !!e.stateObj.revision))

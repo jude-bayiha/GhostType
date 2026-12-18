@@ -68,7 +68,7 @@ case "$GT_TOOLKIT" in
 esac
 WAYLAND_DEBUG="${GT_TRACE:-}" "${app[@]}" >"$HOME/field" 2>&1 &
 field=$!
-for i in {1..520}; do [[ -f "$HOME/done" || -f "$HOME/unsupported" ]] && break; sleep 0.1; done
+for i in {1..760}; do [[ -f "$HOME/done" || -f "$HOME/unsupported" ]] && break; sleep 0.1; done
 cat "$HOME/field"
 if [[ -f "$HOME/unsupported" ]]; then
     grep -F 'GT_FIELD je voulais te dem' "$HOME/field"

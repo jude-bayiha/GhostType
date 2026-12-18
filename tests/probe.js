@@ -231,6 +231,26 @@ export async function probe(instance) {
         if (!instance.learn || await learned()) throw Error('Learned phrase retained after disabling learning');
         console.log('GT_LEARN_OK');
         if (toolkit==='gtk4') {
+            const probe=word=>new Promise(resolve=>instance.engine.predict('Je prépare la '+word,
+                answer=>resolve(answer?.insert),instance.applications.get('org.example.ghosttypetest')));
+            for (let n=0;n<2;n++) {
+                await typeEnd('. Je prépare la ré','u');
+                if (instance.ghost!=='nion') throw Error('Missing contextual completion');
+                await tab();
+            }
+            if (await probe('ré')!=='union') throw Error('No benefit from explicit acceptance');
+            for (let n=0;n<2;n++) {
+                await typeEnd('. Je prépare la ré','u');
+                if (instance.ghost!=='nion') throw Error('Vote suppressed too early');
+                await send(1,Clutter.KeyState.PRESSED);
+                await send(1,Clutter.KeyState.RELEASED);
+            }
+            if (await probe('réu')) throw Error('Repeated dismissal ignored');
+            instance._forget();
+            if (await probe('réu')!=='nion') throw Error('Temporary decision survived reset');
+            console.log('GT_VOTES_OK');
+        }
+        if (toolkit==='gtk4') {
             instance.cfg.set_boolean('persist',true);
             await wait(100);
             for (let i=0;i<2;i++) await typeEnd('. nous aimons les chats',' ');
