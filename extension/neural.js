@@ -1,9 +1,9 @@
 import GLib from 'gi://GLib';
 
 const width=16, windowSize=4, hidden=32;
-function unpack([scale,encoded],size) {
+export function unpack([scale,encoded],size) {
     const bytes=GLib.base64_decode(encoded);
-    if (!(scale>0) || bytes.length!==size) throw Error('Incomplete prediction network');
+    if (!(scale>0) || !Number.isFinite(scale) || bytes.length!==size) throw Error('Incomplete prediction network');
     const values=new Float32Array(size);
     for (let i=0;i<size;i++) values[i]=((bytes[i]<<24)>>24)*scale;
     return values;
