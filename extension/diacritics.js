@@ -57,8 +57,7 @@ export class Accents {
         this.index.get(k).push(entry);
     }
 
-    find(prefix,plain,grammar,contexts,stems,completeOnly) {
-        let best;
+    group(plain) {
         const key=plain.slice(0,3);
         let bucket=this.index.get(key);
         if (!bucket) return null;
@@ -75,7 +74,25 @@ export class Accents {
             bucket=group.get(plain[3]);
             if (!bucket) return null;
         }
-        for (const entry of bucket) {
+        return bucket;
+    }
+
+    // Resolve an unaccented antecedent for agreement only. Never rewrite it.
+    nounFeatures(word) {
+        if (!word || word.length<3) return '';
+        const plain=plainForm(word);
+        let tags='';
+        for (const entry of this.group(plain)??[]) {
+            if (entry.plain!==plain || !entry.form.includes('N') || !compatible(word,entry.word)) continue;
+            if (tags && tags!==entry.form) return '';
+            tags=entry.form;
+        }
+        return tags;
+    }
+
+    find(prefix,plain,grammar,contexts,stems,completeOnly) {
+        let best;
+        for (const entry of this.group(plain)??[]) {
             const {word,frequency}=entry;
             if (!entry.plain.startsWith(plain) || word.startsWith(prefix) || !compatible(prefix,word)) continue;
             const exact=plain===entry.plain;

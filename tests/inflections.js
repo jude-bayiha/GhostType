@@ -12,6 +12,19 @@ function verify(text,expected) {
     assert(actual===expected,JSON.stringify({text,actual,expected}));
 }
 for (const pair of [
+    ['Les fenetres sont ouvert','Les fenetres sont ouvertes'],
+    ['La decision est important','La decision est importante'],
+    ['Une idee interes','Une idee intéressante'],
+    ['Une idee interessant','Une idee intéressante'],
+    ['Les etudiantes sont venu','Les etudiantes sont venues'],
+    ['Les eleves sont motive','Les eleves sont motivés'],
+    ['Ils etaient pret','Ils etaient prêts'],
+    ['Elle a ete choisi','Elle a ete choisie'],
+    ['Les maisons ont été vendu','Les maisons ont été vendues'],
+    ['Nous avons ete informe','Nous avons ete informés'],
+    ['Elles ont ete bien informe','Elles ont ete bien informées'],
+    ['Nous voudrions reserv','Nous voudrions réserver'],
+    ['J’ai beaucoup aime','J’ai beaucoup aimé'],
     ['Etes-vous','Êtes-vous'],['Etait-il','Était-il'],['Ecrivons-nous','Écrivons-nous'],
     ["C'etait","C'était"],['J’etais','J’étais'],['Je ne vous comprend','Je ne vous comprends'],
     ['Il faut qu’ils vient','Il faut qu’ils viennent'],['Tu nous répond','Tu nous réponds'],
@@ -36,7 +49,7 @@ for (const text of [
     'Nous avons été','Tu es partie','Je suis sûre','Vous êtes arrivée','Je suis allé au cinéma',
     'Un mur','Un foret','La cote','Une tache','Il a raison','Ils ont confiance',
     'Vous cliquiez','Nous durions','Vous dépendrez','Tu dessers','Je ne suis pas en retard',
-    'Vous avez fini','Un cadeau pour vous','Vous êtes à','Je suis sûr','API','CamelCase',
+    'Vous avez fini','Nous avons été informés','Elles ont été informées','Je pars cet été','Un cadeau pour vous','Vous êtes à','Je suis sûr','API','CamelCase',
     'Je dois trouver src/fenetre','olivia@exemple.com','x_y','https://example.net/etre',
 ]) assert(!engine.predict(text)?.replace,'Unexpected correction for '+text+' '+JSON.stringify(engine.predict(text)));
 assert(!engine.predict('Nous avons manger','en')?.replace,'French repair in English mode');

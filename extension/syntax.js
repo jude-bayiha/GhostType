@@ -3,14 +3,16 @@
 const persons=new Map([['je',1],['tu',2],['il',3],['elle',3],['on',3],['ça',3],['cela',3],
     ['nous',4],['vous',5],['ils',6],['elles',6]]);
 const pronouns=/^(?:me|te|se|le|la|les|lui|leur|y|en|ne|nous|vous)$/u;
-const modifiers=/^(?:plus|si|très|volontiers|tellement|vraiment|complètement|simplement|mal|assez|désormais|souvent|ainsi|même|rien|déjà|bien|trop|encore|toujours|presque|pas|jamais|aussi|enfin|absolument|particulièrement|parfois|plutôt|récemment)$/u;
+const modifiers=/^(?:plus|si|très|beaucoup|volontiers|tellement|vraiment|complètement|simplement|mal|assez|désormais|souvent|ainsi|même|rien|déjà|bien|trop|encore|toujours|presque|pas|jamais|aussi|enfin|absolument|particulièrement|parfois|plutôt|récemment)$/u;
+const restoredAuxiliary=new Map([['etes','êtes'],['etais','étais'],['etait','était'],['etions','étions'],
+    ['etiez','étiez'],['etaient','étaient'],['ete','été'],['etre','être']]);
 const etre=/^(?:suis|es|est|fus|fut|furent|sommes|êtes|sont|étais|était|étions|étiez|étaient|serai|seras|sera|serons|serez|seront|serais|serait|serions|seriez|seraient|sois|soit|soyons|soyez|soient|été|être)$/u;
 const avoir=/^(?:ai|as|a|avons|avez|ont|avais|avait|avions|aviez|avaient|aurai|auras|aura|aurons|aurez|auront|aurais|aurait|aurions|auriez|auraient|aie|aies|ait|ayons|ayez|aient|avoir)$/u;
 const detPlural=/^(?:les|des|ces|mes|tes|ses|nos|vos|leurs|aux|plusieurs|quelques|certains|certaines|quels|quelles|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)$/u;
 const detMale=/^(?:le|un|ce|cet|mon|ton|son|du|au|quel|aucun|chaque|notre|votre|leur)$/u;
 const detFemale=/^(?:la|une|cette|ma|ta|sa|quelle|aucune)$/u;
 const prenominal=/^(?:petit|grand|bon|mauvais|nouveau|nouvel|nouvelle|ancien|ancienne|jeune|vieux|vieil|vieille|beau|bel|belle|dernier|dernière|premier|première|autre|joli|long|longue|gros|grosse|meilleur|seul|futur|même)(?:e?s?)$/u;
-const modal=/^(?:peux|peut|pouvons|pouvez|peuvent|pourrais|pourriez|pourrait|dois|doit|devons|devez|doivent|devrais|devrait|devriez|veux|veut|voulons|voulez|veulent|voudrais|voudrait|voudriez|faut|faudrait|vais|vas|va|allons|allez|vont|souhaite|souhaitons|souhaitez|aimerais|aimerait|aimerions|aimeriez)$/u;
+const modal=/^(?:voudrions|voudrez|voulais|voulait|devrions|devraient|pourrions|pourraient|pourrons|souhaiterais|souhaiterions|faudra|peux|peut|pouvons|pouvez|peuvent|pourrais|pourriez|pourrait|dois|doit|devons|devez|doivent|devrais|devrait|devriez|veux|veut|voulons|voulez|veulent|voudrais|voudrait|voudriez|faut|faudrait|vais|vas|va|allons|allez|vont|souhaite|souhaitons|souhaitez|aimerais|aimerait|aimerions|aimeriez)$/u;
 const bare=w=>w?.replace(/^(?:[cjlnstmd]|qu)'/u,'');
 const subjectOf=w=>persons.get(bare(w));
 const gender=f=>f.includes('f')!==f.includes('m') ? (f.includes('f')?'f':'m') : '';
@@ -83,6 +85,7 @@ export function construction(ctx,elision,form) {
     let head=bare(ctx[i]);
     const inversion=head.match(/^(.+?)-(?:t-)?(?:il|elle|tu|ils|elles|nous|vous|on|je)$/u);
     if (inversion) head=inversion[1];
+    head=restoredAuxiliary.get(head)??head;
     if (avoir.test(head) || etre.test(head)) {
         if (head==='a' && (i===0 || ctx[i-1]==='y')) return null;
         if (avoir.test(head)) {
@@ -91,11 +94,17 @@ export function construction(ctx,elision,form) {
                 /^(?:[lmt]'|s')/u.test(ctx[i]) || /^(?:me|te|le|la|les|nous|vous|[tlm]'y)$/u.test(ctx[i-1]) && (i>=2 || ctx[i-1]==='les');
             return {mode:'past',object};
         }
-        const s=controller(ctx,i-1,form);
+        let prior=i-1;
+        if (head==='été') {
+            while (prior>0 && modifiers.test(ctx[prior])) prior--;
+            if (avoir.test(bare(ctx[prior]))) prior--;
+            else return null;
+        }
+        const s=controller(ctx,prior,form);
         if (ctx[i].startsWith("c'")) return null;
-        const valid=s?.person && (s.pronoun || !ctx[i].startsWith("s'") &&
+        const valid=s?.person && (head==='été' || s.pronoun || !ctx[i].startsWith("s'") &&
             (s.person===6 ? /^(?:sont|étaient|seront|seraient|soient)$/u : /^(?:est|était|sera|serait|soit)$/u).test(head));
-        return {mode:'predicate',gender:valid?s.gender:'',number:valid?s.number:''};
+        return {mode:'predicate',passive:head==='été',gender:valid?s.gender:'',number:valid?s.number:''};
     }
     let k=i;
     while (k>0 && (pronouns.test(ctx[k]) || modifiers.test(ctx[k]))) k--;

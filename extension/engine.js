@@ -376,7 +376,8 @@ export class Engine {
         const elision = phrasePrefix.slice(0,phrasePrefix.length-prefix.length);
         const caseSafe = !caps && !/\p{Lu}/u.test(raw.slice(1));
         const fr=primary==='fr' ? analyse(this.morph,ctx,elision) : null;
-        const frame=fr && caseSafe && prefix.length>=2 && this.inflections ? construction(ctx,elision,fr.form) : null;
+        const frame=fr && caseSafe && prefix.length>=2 && this.inflections ?
+            construction(ctx,elision,word=>fr.form(word)||this.accents.nounFeatures(word)) : null;
         if (tails.length) {
             for (const phrase of custom) {
                 const flat=key(phrase);
@@ -483,7 +484,7 @@ export class Engine {
         const canAccent=fr && (caseSafe || (caps && prefix.length>=4)) && prefix.length>=3 &&
             (!exact || (!fr.form(prefix) && !knownFrench) || traditional);
         const fixes = primary==='fr' ? mistakes : englishMistakes;
-        if (caseSafe && fixes.has(prefix)) {
+        if (!repair && caseSafe && fixes.has(prefix)) {
             offer(fixes.get(prefix),100,'high',raw);
             return best;
         }

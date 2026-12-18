@@ -101,7 +101,12 @@ export class Inflections {
         };
         this.matching(plain,(stem,row,folded,freq)=>{
             const kind=row[0];
-            if (kind==='n' || (kind==='a' && f.mode!=='predicate')) return;
+            if (kind==='n') return;
+            if (kind==='a' && f.mode==='description' && word.length>=5) {
+                consider(stem,row,freq,1+(f.number==='p'?2:0)+(f.gender==='f'?1:0),4);
+                return;
+            }
+            if (kind==='a' && f.mode!=='predicate') return;
             if (finiteMode) {
                 if (f.subjunctive) consider(stem,row,freq,subjunctive+f.person-1,4);
                 else for (let offset=0;offset<24;offset+=6)
@@ -165,7 +170,7 @@ export class Inflections {
                 if (kind==='v' && f.mode==='finite' && slot===1 && tags.includes('N')) continue;
                 if (kind==='v' && f.mode==='description' && tags.includes('A') && slot>=present) continue;
                 const nominal=kind==='n' && f.mode==='nominal';
-                const score=freq+(literal ? 8 : 0)+(nominal || kind==='a' ? 1 : 0)
+                const score=freq+(f.passive && past ? 11 : 0)+(literal ? 8 : 0)+(nominal || kind==='a' ? 1 : 0)
                     +(source===proposal ? 4 : 0)-(slot>=30 ? 0.5 : 0);
                 if (score>high) {
                     high=score;
