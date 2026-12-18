@@ -27,6 +27,8 @@ export default class GhostType extends Extension {
         this.revision = 15;
         this.cfg = this.getSettings();
         this.engine = null;
+        this.recovery=0;
+        this.lastRecovery=0;
         this.timer = 0;
         this.displayTimer = 0;
         this.stats = new SessionStats();
@@ -118,14 +120,28 @@ export default class GhostType extends Extension {
     }
 
     _start() {
+        if (this.recovery) GLib.source_remove(this.recovery);
+        this.recovery=0;
         this._cancel();
         this.engine?.close();
         this.ready=false;
         this._status('Loading');
         const failed=()=>{
+            const running=this.ready;
             this._cancel();
             this.ready=false;
-            this._status('Engine stopped. Choose Reload engine.');
+            const now=GLib.get_monotonic_time();
+            // Restart an interrupted worker once. Never replay the old request,
+            // loop on a startup error or keep retrying a broken installation.
+            if (running && this.enabled && (!this.lastRecovery || now-this.lastRecovery>=30000000)) {
+                this.lastRecovery=now;
+                this._status('Restarting engine');
+                this.recovery=GLib.timeout_add(GLib.PRIORITY_DEFAULT,150,()=>{
+                    this.recovery=0;
+                    this._start();
+                    return GLib.SOURCE_REMOVE;
+                });
+            } else this._status('Engine stopped. Choose Reload engine.');
         };
         try {
             const engine=new Client(this.dir,failed);
@@ -501,6 +517,8 @@ export default class GhostType extends Extension {
     }
 
     disable() {
+        if (this.recovery) GLib.source_remove(this.recovery);
+        this.recovery=0;
         this._cancel();
         if (this.reattach) GLib.source_remove(this.reattach);
         this.reattach=0;

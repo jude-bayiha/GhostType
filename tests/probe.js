@@ -297,8 +297,15 @@ export async function probe(instance) {
             if (!/^[a-f0-9]{64}$/.test(stable)) throw Error('Missing application hash');
             const path=GLib.get_user_state_dir()+'/ghosttype/habits.json';
             if (!GLib.file_test(path,GLib.FileTest.IS_REGULAR)) throw Error('No saved phrases');
-            instance._start();
+            // Only terminate the worker of this isolated test session.
+            const priorWorker=instance.engine;
+            priorWorker.child.force_exit();
+            for (let i=0;i<60 && instance.engine===priorWorker;i++) await wait(50);
+            if (instance.engine===priorWorker) throw Error('Worker was not replaced');
             await instance.loading;
+            if (!instance.ready || instance.ghost || instance.pending)
+                throw Error('Recovery did not discard pending input');
+            console.log('GT_RECOVERY_OK');
             const restored=()=>new Promise(resolve=>instance.engine.predict('nous aimons les c',
                 answer=>resolve(answer?.insert==='hats'),stable));
             if (!await restored()) throw Error('Restore failed');
