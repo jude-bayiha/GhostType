@@ -13,14 +13,15 @@ const engine=Engine.load(read);
 // not include newly introduced options. Honor the user's explicit preferences
 // without changing anything about that client's learning or storage behavior.
 function configuration(settings) {
-    if (Object.hasOwn(settings,'paragraphs')) return settings;
+    if (Object.hasOwn(settings,'paragraphs') && Object.hasOwn(settings,'generate')) return settings;
     try {
         const source=Gio.SettingsSchemaSource.new_from_directory(
             dir.get_child('schemas').get_path(),Gio.SettingsSchemaSource.get_default(),false);
         const schema=source.lookup('org.gnome.shell.extensions.ghosttype',false);
         if (schema?.has_key('paragraph-context')) {
             const cfg=new Gio.Settings({settings_schema:schema});
-            return {...settings,paragraphs:cfg.get_boolean('paragraph-context')};
+            return {...settings,paragraphs:settings.paragraphs??cfg.get_boolean('paragraph-context'),
+                generate:settings.generate??(schema.has_key('local-generator') && cfg.get_boolean('local-generator'))};
         }
     } catch {
         // Source tree, missing schema or a headless client. Leave options off.
@@ -47,7 +48,10 @@ while (true) {
     if (line===null) break;
     try {
         const req=JSON.parse(line);
-        if (req.settings) settings=configuration(req.settings);
+        if (req.settings) {
+            settings=configuration(req.settings);
+            engine.prepareGenerator(settings.generate===true);
+        }
         const enabled=settings.persist===true && settings.learn===true;
         if (req.clear || req.reset || enabled!==active || !settings.learn) {
             engine.habits.clear();
@@ -66,7 +70,7 @@ while (true) {
         }
         const answer=req.text ? engine.predict(req.text,settings.lang,settings.phrases,
             settings.learn && scoped(req.scope),req.scope,settings) : null;
-        send({answer,storageFailed:failed});
+        send({answer,storageFailed:failed,generatorFailed:engine.generatorFailed});
     } catch {
         // Keep request contents out of error messages.
         send({answer:null});

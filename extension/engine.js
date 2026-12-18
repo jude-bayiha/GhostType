@@ -1,3 +1,4 @@
+import {Generator} from './generator.js';
 import {Inflections} from './inflections.js';
 import {construction,inverted} from './syntax.js';
 import {Choices} from './choices.js';
@@ -158,6 +159,7 @@ export class Engine {
         engine.inflections=new Inflections(JSON.parse(read('fr-inflections.json')));
         const data=JSON.parse(read('network.json'));
         engine.network={fr:new Network(data.fr),en:new Network(data.en)};
+        engine.readGenerator=()=>JSON.parse(read('generator.json'));
         return engine;
     }
 
@@ -245,12 +247,30 @@ export class Engine {
         return changed;
     }
 
+    // The optional model is separate from the ranker. A missing or invalid
+    // resource must never disable ordinary completion, spelling or learning.
+    prepareGenerator(enabled) {
+        if (!enabled) {
+            this.generators=null;
+            this.generatorFailed=false;
+        } else if (!this.generators && !this.generatorFailed) {
+            try {
+                const data=this.readGenerator();
+                this.generators={fr:new Generator(data,'fr'),en:new Generator(data,'en')};
+                this.generatorFailed=false;
+            } catch {
+                this.generatorFailed=true;
+            }
+        }
+    }
+
     suggest(...args) {
         return this.predict(...args)?.insert ?? '';
     }
 
     // Include the original word so the client can check it again on acceptance.
     predict(text, language='auto', custom=[], learn=false, scope=0, options={}) {
+        if (options.generate && !this.generators) this.prepareGenerator(true);
         const result=this._predict(text,language,custom,learn,false,scope,options);
         if (!learn || !this.choices.recent.size) return result;
         if (custom.length && result?.confidence==='high' &&
@@ -610,6 +630,16 @@ export class Engine {
                 offer(accent.word,100,accent.exact ? 'normal' : 'low',raw);
                 return best;
             }
+        }
+        // Preserve a selected phrase, a spelling repair, a strong semantic
+        // frame and a specific local cue. Use only this clause for generation.
+        if (options.generate && this.generators && !correctionOnly && !elision && !caps &&
+            ctx.length>=2 && prefix.length<=2 && !links?.size && !play && !repair) {
+            const candidate=candidates.get(leader);
+            const extra=this.generators[primary].generate(ctx,prefix,text.slice(-160));
+            if (extra && (!candidate || (prefix+extra).split(' ',1)[0].toLowerCase()===leader ||
+                (candidate.n<2 && candidate.syntax<2.5 && !candidate.strong)))
+                return {insert:extra,replace:'',confidence:'normal'};
         }
         if (candidates.size) {
             if (correctionOnly) return null;

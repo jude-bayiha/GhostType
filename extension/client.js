@@ -49,6 +49,7 @@ export class Client {
             this.inFlight=null;
             this.busy=false;
             this.onStorage?.(result.storageFailed===true);
+            this.onGenerator?.(result.generatorFailed===true);
             finish?.(result.answer);
         }
         this._flush();
