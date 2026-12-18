@@ -103,3 +103,11 @@ check(snapshot('Je travaille ac'+'\u200b'.repeat(12)+'mot',15,15),null);
 check(model.suggest('src/extension'), '');
 check(model.suggest('moi@exemple.fr'), '');
 print('Verified recovery after paths and editable field sentinels');
+
+// A space should not commit us to a guess that the corpus barely supports.
+for (const input of ['Je suis ','Vous êtes ','Je dois ','J’ai envie de '])
+    check(model.predict(input), null);
+check(model.predict('Je dois fa')?.insert,'ire');
+check(model.predict('Je me ')?.insert,'suis');
+check(model.predict('I think we ')?.insert,'should');
+check(model.predict('Je dois ','fr',['je dois lire ce rapport'])?.insert,'lire ce rapport');

@@ -17,6 +17,20 @@ const key = s => {
     return /[^\x00-\x7f]/u.test(lower) ? lower.normalize('NFC').replaceAll('’', "'") : lower;
 };
 const fold = s => /[^\x00-\x7f]/u.test(s) ? s.normalize('NFD').replace(/\p{M}/gu, '') : s;
+// At a word boundary, dictionary frequency alone can make "le" seem
+// compelling even when the context points to many different words. Lists
+// are ordered by count. Require both concentration and a clear lead before
+// showing a corpus suggestion without any typed prefix.
+function dominant(list) {
+    const [word,count]=list[0];
+    if (count<10 || count*2<3*(list[1]?.[1]??0)) return null;
+    let budget=count*2;
+    for (let i=1;i<list.length;i++) {
+        budget-=list[i][1];
+        if (budget<0) return null;
+    }
+    return word;
+}
 // Index large corpus lists on first use. Keys come exclusively from the dictionaries.
 const initials = new WeakMap();
 function matching(list,prefix) {
@@ -519,6 +533,12 @@ export class Engine {
                 // One context word is insufficient to predict the next word from zero or one
                 // letter.
                 if (prefix.length<2 && n===1) continue;
+                if (!prefix.length) {
+                    if (!list.length || list[0][1]<10) continue;
+                    const winner=dominant(list);
+                    if (winner) related.set(winner,{n,count:list[0][1]});
+                    break;
+                }
                 const matches=matching(list,prefix);
                 for (let i=0;i<matches.length;i++) {
                     const [w,count]=matches[i];
