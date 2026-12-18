@@ -70,6 +70,7 @@ export default class GhostType extends Extension {
             this._cancel();
             this.enabled = this.cfg.get_boolean('enabled');
             this.confirmAccent = this.cfg.get_boolean('accent-confirm');
+            this.paragraphs=this.cfg.get_boolean('paragraph-context');
             this.learn = this.cfg.get_boolean('learn');
             const persist=this.cfg.get_boolean('persist');
             if (this.persist!==persist) this.applications.clear();
@@ -110,7 +111,7 @@ export default class GhostType extends Extension {
     _configure() {
         const learn=this.learn && this.enabled;
         if (!learn) this.applications.clear();
-        this.engine?.configure({lang:this.lang,learn,persist:this.persist,phrases:this.phrases});
+        this.engine?.configure({lang:this.lang,learn,persist:this.persist,phrases:this.phrases,paragraphs:this.paragraphs});
     }
 
     _start() {
@@ -234,7 +235,7 @@ export default class GhostType extends Extension {
         }
         const name = IBus.keyval_name(v);
         if (['Alt_L','Alt_R','Control_L','Control_R'].includes(name)) return false;
-        const stateNow = snapshot(...this.im.getSurroundingText());
+        const stateNow = this._snapshot();
         const before = stateNow?.before;
         if (this.ghost && this._current(stateNow) && sameRect(this.rect,this.im._cursorRect)) {
             const full = (take.has(this.accept) && shortcut(this.accept,name,state)) ||
@@ -276,7 +277,11 @@ export default class GhostType extends Extension {
         return false;
     }
 
-    _current(now=snapshot(...this.im.getSurroundingText())) {
+    _snapshot([text,cursor,anchor]=this.im.getSurroundingText()) {
+        return snapshot(text,cursor,anchor,this.paragraphs);
+    }
+
+    _current(now=this._snapshot()) {
         return this.win===global.display.focus_window && this.focus===this.im.currentFocus &&
             matches(this.from,now);
     }
@@ -324,7 +329,7 @@ export default class GhostType extends Extension {
         if (!this._eligible()) { this._cancel(); return; }
         const p=this.pending;
         const values=this.im.getSurroundingText();
-        const current=snapshot(...values);
+        const current=this._snapshot(values);
         if (!p) {
             if (this.from && !this._current(current)) this._cancel();
             return;
@@ -365,7 +370,7 @@ export default class GhostType extends Extension {
                 if (!latest()) return GLib.SOURCE_REMOVE;
                 if (!this._eligible() || p.focus!==this.im.currentFocus ||
                     p.win!==global.display.focus_window ||
-                    !matches(current,snapshot(...this.im.getSurroundingText()))) {
+                    !matches(current,this._snapshot())) {
                     this._cancel();
                     return GLib.SOURCE_REMOVE;
                 }
@@ -383,7 +388,7 @@ export default class GhostType extends Extension {
                 // Prefetch only after display. The worker predicts without learning the
                 // hypothetical letter.
                 const expected=this.fixedDelay===null ? nextState(current,result) : null;
-                if (expected) this.engine.predict(expected.before,answer=>{
+                if (expected) this.engine.predict(expected.passage??expected.before,answer=>{
                     if (this.from===current) this.prepared={expected,answer,scope:p.scope};
                 },p.scope);
                 this.stats.display(current.before,continued,/^\s/u.test(result.insert));
@@ -400,7 +405,7 @@ export default class GhostType extends Extension {
         const prepared=p.prepared;
         p.prepared=null;
         if (matches(prepared?.expected,current) && prepared.scope===p.scope) receive(prepared.answer);
-        else this.engine.predict(current.before,receive,p.scope);
+        else this.engine.predict(current.passage??current.before,receive,p.scope);
     }
 
     _discardPreview() {

@@ -10,6 +10,11 @@
         save.active=value;
         if (settings.get_boolean('persist')!==value) throw Error('Storage setting did not propagate');
     }
+    if (paragraphs.active) throw Error('Extended context enabled without opt-in');
+    for (const mode of [true,false]) {
+        paragraphs.active=mode;
+        if (settings.get_boolean('paragraph-context')!==mode) throw Error('Paragraph setting did not propagate');
+    }
     const initial=adaptive.active;
     const duration=delay.value;
     for (const mode of [true,false,true]) {

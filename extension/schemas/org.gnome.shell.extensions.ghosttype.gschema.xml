@@ -4,6 +4,7 @@
     <key name="accent-confirm" type="b"><default>false</default></key>
     <key name="persist" type="b"><default>false</default></key>
     <key name="learn" type="b"><default>true</default></key>
+    <key name="paragraph-context" type="b"><default>false</default></key>
     <key name="language" type="s"><choices><choice value="auto"/><choice value="fr"/><choice value="en"/></choices><default>'auto'</default></key>
     <key name="excluded" type="as"><default>['org.gnome.Console','org.gnome.Ptyxis','org.gnome.Terminal','org.keepassxc.KeePassXC','com.bitwarden.desktop']</default></key>
     <key name="accept" type="s"><default>'Right'</default></key>

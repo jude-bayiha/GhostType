@@ -36,6 +36,8 @@ export default class GhostPreferences extends ExtensionPreferences {
         const core = group('Suggestions','Suggestions stay on this computer. Press Esc to dismiss a suggestion.');
         toggle(core,'Enable GhostType','enabled');
         combo(core,'Language','language',['Prefer French and switch to English based on context','French','English'],['auto','fr','en']);
+        const paragraphs=toggle(core,'Use previous paragraphs','paragraph-context');
+        paragraphs.subtitle='Suggest matching nouns from up to two previous paragraphs in the active field. The local engine receives at most 640 characters. The learning window stays unchanged.';
         const adaptive=toggle(core,'Adaptive delay','adaptive-delay');
         adaptive.subtitle='Confirmed continuations appear immediately. Other suggestions take 15, 30, or 60 ms depending on confidence.';
         const delay = new Adw.SpinRow({title:'Fixed delay (ms)',
