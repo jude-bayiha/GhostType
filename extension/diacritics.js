@@ -1,14 +1,30 @@
 // Preserve real homographs unless the surrounding words disambiguate them.
 const beforeA=/^(?:vais|vas|va|allons|allez|vont|suis|es|est|sommes|êtes|sont|été|aller|allé[es]*|arriv(?:e|er|é[es]*)|retourne|pense|penser|reste|rester|partir|jusqu|grâce|face|quant|accès|apprendre|appris|commence|commencer|réussir|prêt[e]?s?|disponible|jouer|parler|travailler|travaille|travaillez|écrire|demande|répondre|aider|rendez-vous|rentr(?:e|er|é[es]*)|habite|participe|merci|bienvenue|adresse|réponds|destiné[es]*|situé[es]*|tendance|réussi|invite|suite|passe|penses)$/u;
 
-export function accentWord(word,ctx,elision) {
+const locative=/^(?:suis|es|est|sommes|[êe]tes|sont|[ée]tais|[ée]tait|[ée]tions|[ée]tiez|[ée]taient|serai|seras|sera|serons|serez|seront)$/u;
+const link=/^(?:rends?|rendons|rendez|rendent|int[ée]ress(?:e|es|ons|ez|ent)|habitu(?:e|es|ons|ez|ent)|habit(?:es|ons|ez|ent)|particip(?:es|ons|ez|ent)|apprend(?:s|re)?|appren(?:ons|ez|nent))$/u;
+
+export function accentWord(word,ctx,elision,frame) {
     if (elision) return null;
     const last=ctx.at(-1)??'';
-    if (word==='a' && (!last || beforeA.test(last.replace(/^[jmnltcs]'/u,'')))) return 'à';
+    if (word==='a') {
+        const previous=ctx.at(-2);
+        const verb=last.replace(/^[jmnltcs]'/u,'');
+        if (last==='mal' && previous==='du') return 'à';
+        if ((last.startsWith("l'") || /^(?:le|la|une?|cette|cet|sa|ma|ta|mon|ton|son|notre|votre|leur)$/u.test(previous)) &&
+            /^(?:demande|adresse|face|suite|passe|tendance|accès|grâce|rendez-vous)$/u.test(verb)) return null;
+        if (!last || beforeA.test(verb) || locative.test(verb) || link.test(verb)) return 'à';
+        if (/^(?:d[ée]j[àa]|encore|souvent|toujours)$/u.test(last) && locative.test(previous)) return 'à';
+    }
     if (word==='ca' && (!last || /^(?:comment|que|pour|si|de|tout|comme|mais|et|avec|sans|faire|veux|aime|est)$/u.test(last))) return 'ça';
     if (word==='ou' && (!last || /^(?:là|endroit|moment|jour|fois|cas|ville|pays|sais|sait|savez|savons|sav(ent|ais)|ignor[es]|demande|dire|vois|voit|lieu|partout|importe|savoir)$/u.test(last))) return 'où';
-    if (word==='la' && /^(?:suis|es|est|étais|était|étions|sommes|sont|serai|seras|serons|ici|juste|reste|restez|encore|toujours)$/u.test(last)) return 'là';
+    if (word==='la' && (locative.test(last) || /^(?:ici|juste|reste|restez|encore|toujours)$/u.test(last))) return 'là';
     if (word==='du' && /^(?:j'ai|as|a|avons|avez|ont|avait|avais|avaient)$/u.test(last)) return 'dû';
+    if (/^sure?s?$/u.test(word) && frame?.mode==='predicate') {
+        const female=frame.gender ? frame.gender==='f' : word.includes('e');
+        const plural=frame.number ? frame.number==='p' : word.endsWith('s');
+        return 'sûr'+(female?'e':'')+(plural?'s':'');
+    }
     if (word==='sur' && /^(?:suis|es|pas|certain|absolument)$/u.test(last)) return 'sûr';
     if (word==='foret' && /^(?:la|une|cette|ma|sa|notre)$/u.test(last)) return 'forêt';
     if (word==='cote' && /^(?:à|du|au|un|quel|ce|mon|son|notre|votre)$/u.test(last)) return 'côté';

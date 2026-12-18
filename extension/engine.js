@@ -419,7 +419,7 @@ export class Engine {
             const tags=fr.form(prefix);
             const changed=this.inflections.repair(prefix,frame,tags);
             if (changed===prefix) validated=true;
-            else if (changed) {
+            else if (changed && !(frame.mode==='predicate' && /^sure?s?$/u.test(prefix))) {
                 const extend=!correctionOnly && changed.startsWith(prefix) &&
                     (frame.mode!=='finite' && !(frame.person && tags.includes('V')));
                 if (extend) offer(changed.slice(prefix.length),100,'normal');
@@ -495,7 +495,7 @@ export class Engine {
         // A specific construction can identify a candidate after just one letter.
         if (primary==='fr' && prefix.length<=5 && !caps &&
             !(correctionOnly && /^(?:la|du|sur)$/u.test(prefix))) {
-            const accent=accentWord(prefix,ctx,elision);
+            const accent=accentWord(prefix,ctx,elision,frame);
             if (accent) {
                 offer(accent,100,'normal',raw);
                 return best;

@@ -22,6 +22,12 @@ print('Verified Accent Hold navigation, all 25 other letters, and Shift');
 import {model} from './model.js';
 const engine=await model('extension');
 for (const [text,replace,insert] of [
+    ['Elle est sur','sur','sûre'],['Elles sont sures','sures','sûres'],
+    ['Ils sont surs','surs','sûrs'],['J’en suis sure','sure','sûre'],
+    ['Tu es sur','sur','sûr'],['Nous en sommes sur','sur','sûrs'],
+    ['Il etait la','la','là'],['Vous etes la','la','là'],
+    ['J’ai du mal a','a','à'],['J’apprends a','a','à'],
+    ['Je me rends a','a','à'],['Il est deja a','a','à'],
     ['a','a','à'],['A','A','À'],['Je vais a','a','à'],['Je travaille a ','a ','à '],
     ['Il est prêt a','a','à'],['Peux-tu m’aider a','a','à'],['Comment ca','ca','ça'],
     ['Ou','Ou','Où'],['Je dois ecri','ecri','écrire'],['Le telephone','telephone','téléphone'],
@@ -37,7 +43,7 @@ for (const [text,replace,insert] of [
         throw Error(text+' '+JSON.stringify(result));
 }
 for (const text of ['Il a','Elle a ','On a','Jean a','Il a fini','un ami ou','I have a','Je vais à','ça','mon@a','a/b'])
-    check(!engine.predict(text)?.replace);
+    if (engine.predict(text)?.replace) throw Error('Unexpected correction for '+text);
 check(!engine.predict('a','en')?.replace);
 check(engine.suggest('Je vais à l’écol')==='e');
 check(engine.suggest('Je vais à l’e\u0301col')==='e');
@@ -49,5 +55,6 @@ check(engine.suggest('merci pour votr')==='e aide' || !engine.predict('merci pou
 check(engine.suggest('de votr')==='e');
 
 for (const text of ['un mur','le foret','la cote','une tache','ou bien','tu es la ','il a du ',
+    'Elle est sur ','Elle est sur la table','La demande a','Il a','L’adresse a','Mon adresse a',
     'une recette','Je suis sur ','Un élève','une tâche','Un déjeuner','la nature'])
-    check(!engine.predict(text)?.replace);
+    if (engine.predict(text)?.replace) throw Error('Unexpected correction for '+text);
