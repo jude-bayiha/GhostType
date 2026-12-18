@@ -136,3 +136,19 @@ gnome-extensions uninstall ghosttype@local
 With local learning enabled, two explicit acceptances can bring a completion forward in the same app after the same two words. GhostType respects word boundaries, corrections, and competing choices. Two Esc dismissals of the same word in context hide it until you type further. Typing past a suggestion, moving the cursor, or closing the field does not count as a rejection. Partial acceptance counts for the first word only.
 
 This feedback is limited to 512 entries across all apps and stays in the worker’s memory even when phrase storage is enabled. Clearing learned phrases, disabling learning, or restarting the worker clears these decisions.
+
+## French accents and agreement
+
+Type normally, with or without accents. A gray suffix extends the current word. A preview with an arrow replaces the indicated ending only after you accept it. Press Esc or continue typing to decline. A correction can remain available after one space.
+
+| Input | Text after acceptance |
+| --- | --- |
+| Le coeur | Le cœur |
+| Vous ecrivez | Vous écrivez |
+| Nous finiss | Nous finissons |
+| Les enfants jouait | Les enfants jouaient |
+| Les fenêtres sont ouvert | Les fenêtres sont ouvertes |
+| Vous avez envoyer | Vous avez envoyé |
+| Il faut que tu fait | Il faut que tu fasses |
+
+The engine uses a nearby subject, auxiliary or noun phrase to narrow the choices. It can miss distant subjects and unusual word orders. Homophones and words with several valid spellings remain ambiguous. Review the suggestion before accepting it. Select **English** to disable French suggestions.

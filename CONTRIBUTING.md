@@ -135,3 +135,14 @@ The large Tatoeba set contains only known targets, so it cannot measure coverage
 The two networks in `extension/network.json` use four preceding words, 16 values per word, and 32 hidden units with tanh activation. Each language has its own vocabulary. Training uses other targets in the batch as negative examples. Scores measure contextual association and are not calibrated probabilities. Matrices use 8-bit quantization and are decoded on load. The networks compare only eligible shortlisted words in their vocabulary.
 
 To rebuild the file, use the credited archive in `.build/fra-eng.zip` and an isolated Python environment with NumPy (tested with 2.5.5 on x86-64). Run `python3 tools/neural.py`. The `--check` option compares bytes without writing the file and assumes an identical computing environment. Typing in GNOME requires neither Python nor NumPy.
+
+### French regression tests
+
+`syntax.js` identifies a local construction. `inflections.js` searches one folded prefix bucket in the shared suffix table and checks compatible person, tense, gender and number. It can also generate a missing completion outside the base frequency list. The spelling fallback must respect a validated inflection.
+
+```sh
+gjs -m tests/french-quality.js extension .build/semantic-sample.json --verbose
+gjs -m tests/inflection-quality.js extension
+```
+
+The first test scores the final text including replacements. The corpus variants remove accents from the last word, optionally drop two final letters, and check for unwanted replacements on the original text. The second test generates controlled changes from a deterministic sample of the same lexicon used by the engine. Use it for coverage, not an estimate of acceptance in real conversations.
