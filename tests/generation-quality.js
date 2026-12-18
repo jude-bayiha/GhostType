@@ -34,7 +34,7 @@ for (const [lang,lines] of Object.entries(data)) {
             const answer=e.predict(head,lang,[],false,0,{generate:true});
             times.push(GLib.get_monotonic_time()-start);
             if (base?.insert===answer?.insert && base?.replace===answer?.replace) continue;
-            if (!answer || answer.replace) throw Error('Generation must be additive');
+            if (base || !answer || answer.replace) throw Error('Generation must be additive');
             const label=result(answer,rest);
             metrics.changed++;
             if (label==='correct') metrics.full++;
