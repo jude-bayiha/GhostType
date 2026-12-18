@@ -632,24 +632,36 @@ export class Engine {
                 return best;
             }
         }
-        // Preserve a selected phrase, a spelling repair, a strong semantic
-        // frame and a specific local cue. Use only this clause for generation.
-        if (options.generate && this.generators && !correctionOnly && !elision && !caps &&
-            ctx.length>=2 && prefix.length<=2 && !links?.size && !play && !repair) {
-            const candidate=candidates.get(leader);
+        // Generate only when the ordinary engine has no confident answer. In
+        // particular, do not turn a correct short word into a speculative phrase.
+        const generate=options.generate && this.generators && !correctionOnly && !elision && !caps &&
+            ctx.length>=2 && prefix.length<=2 && !links?.size && !play && !repair;
+        const supplement=()=>{
+            if (!generate) return null;
             const extra=this.generators[primary].generate(ctx,prefix,text.slice(-160));
-            if (extra && (!candidate || (prefix+extra).split(' ',1)[0].toLowerCase()===leader ||
-                (candidate.n<2 && candidate.syntax<2.5 && !candidate.strong)))
-                return {insert:extra,replace:'',confidence:'normal'};
-        }
+            if (!extra) return null;
+            const proposed=key(prefix+extra).split(' ');
+            if (fr) {
+                const history=ctx.slice();
+                for (const part of proposed) {
+                    if (!part.includes("'")) {
+                        const role=construction(history,'',fr.form);
+                        const edit=this.inflections.repair(part,role,fr.form(part));
+                        if (edit && edit!==part) return null;
+                    }
+                    history.push(part);
+                }
+            }
+            return {insert:extra,replace:'',confidence:'normal'};
+        };
         if (candidates.size) {
             if (correctionOnly) return null;
             const top=shortlist(candidates);
             const score=top[0].score;
             const margin=score-(top[1]?.score??-Infinity);
-            if (!prefix.length && margin<0.65) return null;
-            if (prefix.length===1 && (score<10 || margin<1)) return null;
-            if (prefix.length===2 && (score<6.4 || margin<0.6)) return null;
+            if (!prefix.length && margin<0.65) return supplement();
+            if (prefix.length===1 && (score<10 || margin<1)) return supplement();
+            if (prefix.length===2 && (score<6.4 || margin<0.6)) return supplement();
             if (prefix.length===3 && score<1.5) return null;
             // Do not transfer high confidence from the original margin to a different winner
             // after reranking.
@@ -661,7 +673,7 @@ export class Engine {
         }
 
         // Check spelling only when no completion is available.
-        if (!searches.length) return null;
+        if (!searches.length) return supplement();
         const word=this._correct(prefix,searches);
         if (word) offer(word,100,'low',raw);
         return best;
