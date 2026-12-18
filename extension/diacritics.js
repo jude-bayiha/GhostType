@@ -1,45 +1,63 @@
-// Check short homographs before the common-word filter. Preview all changes as corrections.
+// Preserve real homographs unless the surrounding words disambiguate them.
+const beforeA=/^(?:vais|vas|va|allons|allez|vont|suis|es|est|sommes|êtes|sont|été|aller|allé[es]*|arriv(?:e|er|é[es]*)|retourne|pense|penser|reste|rester|partir|jusqu|grâce|face|quant|accès|apprendre|appris|commence|commencer|réussir|prêt[e]?s?|disponible|jouer|parler|travailler|travaille|travaillez|écrire|demande|répondre|aider|rendez-vous|rentr(?:e|er|é[es]*)|habite|participe|merci|bienvenue|adresse|réponds|destiné[es]*|situé[es]*|tendance|réussi|invite|suite|passe|penses)$/u;
+
 export function accentWord(word,ctx,elision) {
     if (elision) return null;
     const last=ctx.at(-1)??'';
-    if (word==='a' && (!last || /^(?:vais|vas|va|allons|allez|vont|suis|es|sommes|êtes|sont|été|aller|allé[es]*|arriv(?:e|er|é[es]*)|retourne|pense|penser|reste|rester|partir|jusqu|grâce|face|quant|accès|apprendre|appris|commence|commencer|réussir|prêt[e]?s?|disponible|jouer|parler|travailler|travaille|travaillez|écrire|demande|répondre|[mtl]'aider)$/u.test(last)))
-        return 'à';
+    if (word==='a' && (!last || beforeA.test(last.replace(/^[jmnltcs]'/u,'')))) return 'à';
     if (word==='ca' && (!last || /^(?:comment|que|pour|si|de|tout|comme|mais|et|avec|sans|faire|veux|aime|est)$/u.test(last))) return 'ça';
-    if (word==='ou' && (!last || /^(?:là|endroit|moment|jour|fois|cas|ville|pays)$/u.test(last))) return 'où';
+    if (word==='ou' && (!last || /^(?:là|endroit|moment|jour|fois|cas|ville|pays|sais|sait|savez|savons|sav(ent|ais)|ignor[es]|demande|dire|vois|voit|lieu|partout|importe|savoir)$/u.test(last))) return 'où';
+    if (word==='la' && /^(?:suis|es|est|étais|était|étions|sommes|sont|serai|seras|serons|ici|juste|reste|restez|encore|toujours)$/u.test(last)) return 'là';
+    if (word==='du' && /^(?:j'ai|as|a|avons|avez|ont|avait|avais|avaient)$/u.test(last)) return 'dû';
+    if (word==='sur' && /^(?:suis|es|pas|certain|absolument)$/u.test(last)) return 'sûr';
+    if (word==='foret' && /^(?:la|une|cette|ma|sa|notre)$/u.test(last)) return 'forêt';
+    if (word==='cote' && /^(?:à|du|au|un|quel|ce|mon|son|notre|votre)$/u.test(last)) return 'côté';
     return null;
 }
 
-// Match dictionary words with missing accents. Preserve any accents the user typed and the
-// spelling of elisions.
+export function plainForm(word) {
+    if (!/[^\x00-\x7f]/u.test(word)) return word;
+    return word.normalize('NFD').replace(/\p{M}/gu,'').replaceAll('œ','oe').replaceAll('æ','ae');
+}
+
+// Never remove a diacritic the writer supplied, including in partially accented input.
+export function compatible(prefix,word) {
+    if (!/[^\x00-\x7f]/u.test(prefix)) return true;
+    const expanded=prefix.replaceAll('œ','oe').replaceAll('æ','ae');
+    const candidate=word.replaceAll('œ','oe').replaceAll('æ','ae');
+    for (let i=0;i<expanded.length;i++)
+        if (expanded.charCodeAt(i)>127 && expanded[i]!==candidate[i]) return false;
+    return true;
+}
+
 export class Accents {
     constructor() {
         this.index=new Map();
     }
 
     add(entry) {
-        if (entry.word===entry.plain || entry.word.length<3) return;
+        if (entry.word===entry.plain || entry.plain.length<3) return;
         const k=entry.plain.slice(0,3);
         if (!this.index.has(k)) this.index.set(k,[]);
         this.index.get(k).push(entry);
     }
 
-    find(prefix,plain,grammar,contexts,stems) {
-        let best, high=-Infinity;
+    find(prefix,plain,grammar,contexts,stems,completeOnly) {
+        let best;
         for (const entry of this.index.get(plain.slice(0,3))??[]) {
             const {word,frequency}=entry;
-            if (!entry.plain.startsWith(plain) || word.startsWith(prefix)) continue;
-            let compatible=true;
-            for (let i=0;i<prefix.length;i++)
-                if (prefix[i]!==word[i] && prefix[i]!==entry.plain[i]) compatible=false;
-            if (!compatible) continue;
-            let score=frequency+(grammar?.score(word,entry)??0);
-            if (plain.length===word.length) score+=6;
+            if (!entry.plain.startsWith(plain) || word.startsWith(prefix) || !compatible(prefix,word)) continue;
+            const exact=plain===entry.plain;
+            if (!exact && completeOnly) continue;
+            const syntax=grammar.score(word,entry);
+            let score=frequency+syntax;
             for (const {phrase,n} of stems) {
-                const list=contexts?.[phrase];
+                const list=contexts[phrase];
                 const hit=Array.isArray(list) && list.find(pair=>pair[0]===word);
                 if (hit) { score+=2.6*n+Math.log2(hit[1]+1)*0.7; break; }
             }
-            if (score>high) { best=word; high=score; }
+            if (exact) score+=5;
+            if (!best || score>best.score) best={word,score,syntax,exact};
         }
         return best;
     }

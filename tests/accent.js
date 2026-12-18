@@ -26,6 +26,10 @@ for (const [text,replace,insert] of [
     ['Il est prêt a','a','à'],['Peux-tu m’aider a','a','à'],['Comment ca','ca','ça'],
     ['Ou','Ou','Où'],['Je dois ecri','ecri','écrire'],['Le telephone','telephone','téléphone'],
     ['Un elephant','elephant','éléphant'],['À l’ecol','ecol','école'],
+    ['Rendez-vous a','a','à'],['Le coeur','coeur','cœur'],['Une oeuvre','oeuvre','œuvre'],
+    ['La foret','foret','forêt'],['Une reponse','reponse','réponse'],
+    ['MON TELEPHONE','TELEPHONE','TÉLÉPHONE'],['La securi','securi','sécurité'],
+    ['L’evenement','evenement','événement'],['Elle arrive a','a','à'],
     ['a bientot','a bientot','à bientôt'],['Un proble','proble','problème'],
 ]) {
     const result=engine.predict(text);
@@ -43,3 +47,7 @@ for (const [text,expected] of [['le mome','nt'],['je dois alle','r'],['une ca','
 check(engine.suggest('Un billet de trai')==='n');
 check(engine.suggest('merci pour votr')==='e aide' || !engine.predict('merci pour votr')?.replace);
 check(engine.suggest('de votr')==='e');
+
+for (const text of ['un mur','le foret','la cote','une tache','ou bien','tu es la ','il a du ',
+    'une recette','Je suis sur ','Un élève','une tâche','Un déjeuner','la nature'])
+    check(!engine.predict(text)?.replace);

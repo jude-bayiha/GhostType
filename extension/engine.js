@@ -2,7 +2,7 @@ import {Choices} from './choices.js';
 import {earlier, devicePhrase, topicLinks} from './discourse.js';
 import {continuation} from './sequence.js';
 import {Network} from './neural.js';
-import {Accents, accentWord} from './diacritics.js';
+import {Accents, accentWord, plainForm} from './diacritics.js';
 import {Habits} from './habits.js';
 import {associations, FRAME_BONUS, playContext} from './semantics.js';
 import {analyse} from './french.js';
@@ -34,7 +34,7 @@ const mistakes = new Map(Object.entries({
     francais:'français', apres:'après', beaucoups:'beaucoup',
     acceuil:'accueil', developpement:'développement',
     reponse:'réponse', disponibilite:'disponibilité',
-    facon:'façon', peutetre:'peut-être', voila:'voilà', meme:'même', etre:'être',
+    facon:'façon', peutetre:'peut-être', 'peut-etre':'peut-être', voila:'voilà', meme:'même', etre:'être',
     debut:'début', plutot:'plutôt', surment:'sûrement', interressant:'intéressant',
     rendezvous:'rendez-vous',
 }));
@@ -184,11 +184,11 @@ export class Engine {
                 const word=key(w);
                 ranks.set(word,ranks.size+1);
                 const rank=ranks.size;
-                const plain=rank<=18000 ? fold(word) : null;
+                const plain=lang==='fr' ? plainForm(word) : (rank<=18000 ? word : null);
                 const entry={word,plain,rank,frequency:9-Math.log10(rank)*1.65};
                 if (lang==='fr') {
                     const {forms,topics}=morphology;
-                    if (plain) this.accents.add(entry);
+                    this.accents.add(entry);
                     entry.form=forms && Object.hasOwn(forms,word) ? forms[word] : '';
                     entry.topics=topics && Object.hasOwn(topics,word) ? topics[word] : undefined;
                 }
@@ -386,7 +386,8 @@ export class Engine {
         const links=exact && (frequent || prefix.length>3 || knownFrench) ? local : topicLinks(topic,this.semantic[primary],primary,
             elision||ctx.at(-1),prefix,local,play?.blocked);
         // A specific construction can identify a candidate after just one letter.
-        if (primary==='fr' && prefix.length<=2 && !caps) {
+        if (primary==='fr' && prefix.length<=5 && !caps &&
+            !(correctionOnly && /^(?:la|du|sur)$/u.test(prefix))) {
             const accent=accentWord(prefix,ctx,elision);
             if (accent) {
                 offer(accent,100,'normal',raw);
@@ -396,6 +397,8 @@ export class Engine {
         if (frequent && prefix.length<2 && !links) return null;
         const fr = primary==='fr' ? analyse(this.morph,ctx,elision) : null;
         const caseSafe = !caps && !/\p{Lu}/u.test(raw.slice(1));
+        const canAccent=fr && (caseSafe || (caps && prefix.length>=4)) && prefix.length>=3 &&
+            (!exact || (!fr.form(prefix) && !knownFrench) || /^(?:cout|gout|aout|couts|gouts|connaitre|paraitre|reconnaitre|naitre|ile|iles)$/u.test(prefix));
         const fixes = primary==='fr' ? mistakes : englishMistakes;
         if (caseSafe && fixes.has(prefix)) {
             offer(fixes.get(prefix),100,'high',raw);
@@ -414,7 +417,7 @@ export class Engine {
             }
         }
         const safeToFix = caseSafe && !exact && prefix.length>=4 && prefix.length<=24;
-        if (correctionOnly && !safeToFix) return null;
+        if (correctionOnly && !safeToFix && !canAccent) return null;
         // Do not extend a complete target into a derivative (football → footballeur).
         if ((links?.get(prefix)??0)>=FRAME_BONUS) return null;
         const candidates = new Map();
@@ -511,15 +514,19 @@ export class Engine {
                 if (!related.has(entry.word) && !boosts?.has(entry.word)) consider(entry.word,entry.rank,entry);
             }
         }
-        if (primary==='fr' && caseSafe && (!exact || (!knownFrench && rank>5000)) && prefix.length>=3 &&
-            (correctionOnly || !leader || !candidates.get(leader).strong)) {
-            const accent=this.accents.find(prefix,fold(prefix),fr,this.contexts.fr,stems);
-            // While typing, prefer completing “mome” to “moment” and “alle” to “aller” over
-            // correcting them to “môme” and “allé”.
-            const compatible=!leader || correctionOnly || (accent && fold(accent).startsWith(leader) &&
-                !this.known.has(leader) && (this.ranks.fr.get(leader)??Infinity)>3000);
-            if (accent && compatible && (accent.length===prefix.length || (!exact && !correctionOnly))) {
-                offer(accent,100,accent.length===prefix.length ? 'normal' : 'low',raw);
+        if (canAccent && (correctionOnly || !leader || !candidates.get(leader).strong)) {
+            const accent=this.accents.find(prefix,plainForm(prefix),fr,this.contexts.fr,stems,correctionOnly);
+            // Compare both spellings in context. Keep a strong unaccented continuation
+            // (for example “moment” after “le mome”) when a rare spelling competes.
+            const rival=candidates.get(leader);
+            const last=ctx.at(-1);
+            const preferVerb=rival?.french && fr.form(leader).includes('I') &&
+                (rival.syntax>=3 || /^(?:de|à|se|me|te|ne|pas|encore)$/u.test(last));
+            const penalty=prefix.length===3 && !/^(?:ete|cle|age)$/u.test(prefix) ? 6 :
+                rival?.french && rival.syntax>=0 ? (accent?.exact ? 1.8 : 2.5) : 0;
+            if (accent && (correctionOnly || !leader ||
+                (!preferVerb && accent.score>leading+penalty))) {
+                offer(accent.word,100,accent.exact ? 'normal' : 'low',raw);
                 return best;
             }
         }
