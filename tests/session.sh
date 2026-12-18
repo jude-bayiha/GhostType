@@ -25,7 +25,7 @@ cp -R extension/. "$dest"
 if [ -f "$dest/metadata.json" ]; then glib-compile-schemas "$dest/schemas"; fi
 cp tests/probe.js "$dest"
 sed -i '1i import {probe} from "./probe.js";' "$dest/extension.js"
-sed -i '/^    enable() {/a\        probe(this).catch(logError);' "$dest/extension.js"
+sed -i '/^    enable() {/a\        probe(this).catch(error=>{logError(error); GLib.file_set_contents(GLib.get_home_dir()+"/failed","probe");});' "$dest/extension.js"
 # Check the actual preferences panel in the temporary profile.
 sed -i '1i import GLib from "gi://GLib";' "$dest/prefs.js"
 sed -i '/^        const save=toggle(memory/r tests/prefs-check.js' "$dest/prefs.js"
@@ -68,7 +68,7 @@ case "$GT_TOOLKIT" in
 esac
 WAYLAND_DEBUG="${GT_TRACE:-}" "${app[@]}" >"$HOME/field" 2>&1 &
 field=$!
-for i in {1..760}; do [[ -f "$HOME/done" || -f "$HOME/unsupported" ]] && break; sleep 0.1; done
+for i in {1..760}; do [[ -f "$HOME/done" || -f "$HOME/unsupported" || -f "$HOME/failed" ]] && break; sleep 0.1; done
 cat "$HOME/field"
 if [[ -f "$HOME/unsupported" ]]; then
     grep -F 'GT_FIELD je voulais te dem' "$HOME/field"
@@ -76,7 +76,10 @@ if [[ -f "$HOME/unsupported" ]]; then
     exit 77
 fi
 test -f "$HOME/done"
-if [[ $GT_TOOLKIT != webkit ]]; then grep -F 'Un problème. Un probleme. Je travaille actuellement' "$HOME/field"; fi
+if [[ $GT_TOOLKIT != webkit ]]; then
+    grep -F 'Un problème. Un probleme. Je travaille actuellement' "$HOME/field" >/dev/null
+    grep -F 'Vous avez envoyé. Les fenêtres sont ouvertes. Les lettres que nous avons écrites. Cet ordinateur ne fonctionne pas' "$HOME/field" >/dev/null
+fi
 if [[ $GT_TOOLKIT == gtk3 || $GT_TOOLKIT == gtk4 ]]; then
     grep -F 'Un billet de train. Je veux jouer au pia. Je veux jouer du piano' "$HOME/field" >/dev/null
 fi

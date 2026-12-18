@@ -118,7 +118,7 @@ export async function probe(instance) {
     await tab();
     await wait(300);
     report();
-    // Qt can leave the GNOME cache unchanged for equal-length replacements. Check the field after
+    // Qt can leave the GNOME cache unchanged after a replacement. Check the field after
     // the next keystroke and verify its actual value in session.sh.
     if (instance.label.visible) throw Error('Preview still visible');
     await typeEnd('. Un problem','e');
@@ -204,23 +204,42 @@ export async function probe(instance) {
         if (!instance.im.getSurroundingText()[0].endsWith('jouer du piano'))
             throw Error('Incorrect phrase correction');
         console.log('GT_SEMANTICS_OK');
+    }
+    if (['gtk3','gtk4','qt','electron'].includes(toolkit)) {
         await typeEnd('. Vous avez envoye','r');
         if (instance.replace!=='envoyer' || instance.ghost!=='envoyé' ||
             !instance.im.getSurroundingText()[0].endsWith('Vous avez envoyer'))
             throw Error('The participle must remain a suggestion until accepted');
         await tab();
         await wait(250);
-        if (!instance.im.getSurroundingText()[0].endsWith('Vous avez envoyé') || instance.label.visible)
-            throw Error('Incorrect participle after Tab');
+        // On Qt a replacement may reach the editor before its next
+        // surrounding-text update. Check that next snapshot below and the
+        // editor's actual textChanged signal independently in session.sh.
+        const replaced=(original,corrected)=>{
+            const after=instance.im.getSurroundingText()[0];
+            if (instance.label.visible || !(after.endsWith(corrected) ||
+                toolkit==='qt' && after.endsWith(original)))
+                throw Error('Unexpected field or visible preview after Tab');
+        };
+        replaced('Vous avez envoyer','Vous avez envoyé');
         await typeEnd('. Les fenêtres sont ouver','t');
+        if (!instance.im.getSurroundingText()[0].endsWith('Vous avez envoyé. Les fenêtres sont ouvert'))
+            throw Error('Participle missing after the next editor update');
         if (instance.ghost!=='es' || instance.replace)
             throw Error('Missing feminine plural suffix');
         await key(Clutter.KEY_Right);
         await wait(250);
         if (!instance.im.getSurroundingText()[0].endsWith('Les fenêtres sont ouvertes'))
             throw Error('Incorrect adjective after Right');
+        await typeEnd('. Les lettres que nous avons ecr','i');
+        if (instance.replace!=='ecri' || instance.ghost!=='écrites' ||
+            !instance.im.getSurroundingText()[0].endsWith('Les lettres que nous avons ecri'))
+            throw Error('Expected an uncommitted accent and agreement correction');
+        await tab();
+        await wait(250);
+        replaced('Les lettres que nous avons ecri','Les lettres que nous avons écrites');
         console.log('GT_FRENCH_OK');
-        // Gtk.Entry is a single-line widget. Feed a multiline field snapshot to
+        // Some fields only accept one line. Feed a multiline snapshot to
         // the real shell settings and worker, without creating learning events.
         const paragraph='Le clavier est cassé.\n'+'On reprend les documents. '.repeat(8)+'\nJe vais changer mon cla';
         for (const enabled of [true,false]) {
@@ -235,6 +254,8 @@ export async function probe(instance) {
         instance.cfg.set_boolean('local-generator',true);
         await wait(150);
         await typeEnd('. Cet ordinateur ne ','f');
+        if (!instance.im.getSurroundingText()[0].endsWith('Les lettres que nous avons écrites. Cet ordinateur ne f'))
+            throw Error('Incorrect participle agreement after the next editor update');
         if (instance.ghost!=='onctionne pas' || instance.replace)
             throw Error('No generated suffix in the editor');
         await tab();
@@ -243,6 +264,8 @@ export async function probe(instance) {
             throw Error('Generated suffix was not committed correctly');
         instance.cfg.set_boolean('local-generator',false);
         console.log('GT_GENERATOR_OK');
+    }
+    if (['gtk3','gtk4'].includes(toolkit)) {
         await typeEnd('. Le problème act','u');
         if (instance.ghost!=='el') throw Error('Missing standard preview');
         verify('normal',30);
