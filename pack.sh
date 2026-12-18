@@ -10,6 +10,7 @@ gjs -m tests/semantics.js
 gjs -m tests/ranking.js
 gjs -m tests/neural.js
 gjs -m tests/generator.js
+gjs -m tests/scorer.js
 gjs -m tests/french-quality.js extension --generate --strict
 gjs -m tests/sequence.js
 gjs -m tests/discourse.js
@@ -25,13 +26,13 @@ timeout 15 gjs -m tests/transport.js
 out="$PWD/ghosttype@local.shell-extension.zip"
 temp=$(mktemp -d)
 trap 'rm -rf -- "$temp"' EXIT
-(cd extension && zip -Xq "$temp/extension.zip" *.js *.json *.txt schemas/*.xml)
+(cd extension && zip -Xq "$temp/extension.zip" *.js *.json *.txt *.wasm *.wat schemas/*.xml)
 zip -Xq "$temp/extension.zip" LICENSE
 unzip -tq "$temp/extension.zip"
 # Package sources without local backups, logs, or settings.
 zip -Xq "$temp/sources.zip" .gitignore LICENSE README.md CONTRIBUTING.md BENCHMARKS.md pack.sh \
     docs/*.md docs/ghosttype.png .github/workflows/*.yml .github/ISSUE_TEMPLATE/*.md .github/PULL_REQUEST_TEMPLATE.md \
-    extension/*.{js,json,txt} extension/schemas/*.xml \
+    extension/*.{js,json,txt,wat,wasm} extension/schemas/*.xml \
     tools/*.{py,js} tests/*.{js,sh,py,json} tests/pipe/*.js
 unzip -tq "$temp/sources.zip"
 mv "$temp/sources.zip" "$PWD/GhostType-sources.zip"

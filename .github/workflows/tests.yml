@@ -16,10 +16,14 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Install GJS and build tools
-        run: dnf -y --setopt=install_weak_deps=False install git-core gjs glib2 zip unzip
+        run: dnf -y --setopt=install_weak_deps=False install git-core gjs glib2 zip unzip wabt diffutils
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Rebuild the optional SIMD scorer
+        run: |
+          wat2wasm extension/scorer.wat -o /tmp/scorer.wasm
+          cmp /tmp/scorer.wasm extension/scorer.wasm
       - name: Test and build GhostType
         run: ./pack.sh
       - name: Verify the distribution package
