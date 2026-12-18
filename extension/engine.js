@@ -1,3 +1,5 @@
+import {Inflections} from './inflections.js';
+import {construction} from './syntax.js';
 import {Choices} from './choices.js';
 import {earlier, devicePhrase, topicLinks} from './discourse.js';
 import {continuation} from './sequence.js';
@@ -153,6 +155,7 @@ export class Engine {
             semantic[lang]=JSON.parse(read(lang+'-semantic.json'));
         }
         const engine=new Engine(lists,contexts,JSON.parse(read('fr-morph.json')),semantic);
+        engine.inflections=new Inflections(JSON.parse(read('fr-inflections.json')));
         const data=JSON.parse(read('network.json'));
         engine.network={fr:new Network(data.fr),en:new Network(data.en)};
         return engine;
@@ -346,11 +349,38 @@ export class Engine {
                 tail.length>=10 && prefix.length>=3 ? 'high' : 'normal';
             offer(extra,priority+tail.length*1.5-extra.length*0.06,confidence,'',order);
         }
+        const elision = phrasePrefix.slice(0,phrasePrefix.length-prefix.length);
+        const caseSafe = !caps && !/\p{Lu}/u.test(raw.slice(1));
+        const fr=primary==='fr' ? analyse(this.morph,ctx,elision) : null;
+        const frame=fr && caseSafe && prefix.length>=2 && this.inflections ? construction(ctx,elision,fr.form) : null;
         if (tails.length) {
             for (const phrase of custom) {
                 const flat=key(phrase);
                 for (const tail of tails) phraseMatch(phrase,flat,tail,100);
             }
+        }
+        const play=fr && this.semantic.fr && !elision ? playContext(ctx,raw,line) : null;
+        if (play?.correction && !best) return play.correction;
+        let repair;
+        if (frame && !best) {
+            const tags=fr.form(prefix);
+            const changed=this.inflections.repair(prefix,frame,tags);
+            if (changed) {
+                const extend=!correctionOnly && changed.startsWith(prefix) &&
+                    (frame.mode!=='finite' && !(frame.person && tags.includes('V')));
+                if (extend) offer(changed.slice(prefix.length),100,'normal');
+                else offer(changed,100,changed===mistakes.get(prefix)?'high':'normal',raw);
+                // A short correct form can also be the start of a longer word.
+                // Let contextual phrases and a strong completion compete until a space.
+                if (correctionOnly || frame.mode==='past' || frame.mode==='infinitive' ||
+                    (frame.mode==='finite' && (frame.subjunctive || prefix.length>=3 && !tags.includes('I'))))
+                    return best;
+                repair=best;
+                best=null;
+                high=runner=-Infinity;
+            }
+        }
+        if (tails.length) {
             if (learn) for (const tail of tails) {
                 const group=this.habits.matching(scope,tail);
                 if (group) for (const {phrase,count} of group)
@@ -379,9 +409,6 @@ export class Engine {
             if (sequence && sequence.startsWith(prefix))
                 return {insert:sequence.slice(prefix.length),replace:'',confidence:'normal'};
         }
-        const elision = phrasePrefix.slice(0,phrasePrefix.length-prefix.length);
-        const play=primary==='fr' && this.semantic.fr && !elision ? playContext(ctx,raw,line) : null;
-        if (play?.correction) return play.correction;
         const local=associations(this.semantic[primary],primary,ctx,elision,prefix,play?.blocked);
         const links=exact && (frequent || prefix.length>3 || knownFrench) ? local : topicLinks(topic,this.semantic[primary],primary,
             elision||ctx.at(-1),prefix,local,play?.blocked);
@@ -395,8 +422,6 @@ export class Engine {
             }
         }
         if (frequent && prefix.length<2 && !links) return null;
-        const fr = primary==='fr' ? analyse(this.morph,ctx,elision) : null;
-        const caseSafe = !caps && !/\p{Lu}/u.test(raw.slice(1));
         const canAccent=fr && (caseSafe || (caps && prefix.length>=4)) && prefix.length>=3 &&
             (!exact || (!fr.form(prefix) && !knownFrench) || /^(?:cout|gout|aout|couts|gouts|connaitre|paraitre|reconnaitre|naitre|ile|iles)$/u.test(prefix));
         const fixes = primary==='fr' ? mistakes : englishMistakes;
@@ -405,11 +430,6 @@ export class Engine {
             return best;
         }
         if (caseSafe && fr) {
-            const agreement = fr.agreement(prefix);
-            if (agreement && agreement!==prefix) {
-                offer(agreement,100,'normal',raw);
-                return best;
-            }
             const confusion = line.match(/(?:^|\s)([Ss]a +(?:fonctionne|marche|dépend|suffit|arrive|semble|devient|coûte|commence))$/u);
             if (confusion) {
                 const original=confusion[1];
@@ -513,6 +533,14 @@ export class Engine {
                 if (leading-limit>1.8) break;
                 if (!related.has(entry.word) && !boosts?.has(entry.word)) consider(entry.word,entry.rank,entry);
             }
+        }
+        if (repair) {
+            const rival=candidates.get(leader);
+            const target=repair.replace ? repair.insert.toLowerCase() : prefix+repair.insert;
+            const better=rival && (rival.strong || rival.n>=2 ||
+                (rival.syntax>=2.5 && rival.frequency>=3 && !this.ranks.fr.has(target)) ||
+                (rival.syntax>=2.5 && rival.frequency>=3 && frame.mode==='predicate' && !frame.gender && fr.form(leader).includes('R')));
+            if (!better || target===leader) return repair;
         }
         if (canAccent && (correctionOnly || !leader || !candidates.get(leader).strong)) {
             const accent=this.accents.find(prefix,plainForm(prefix),fr,this.contexts.fr,stems,correctionOnly);

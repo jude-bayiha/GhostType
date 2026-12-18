@@ -5,8 +5,6 @@ const be = new Set('suis es est sommes êtes sont étais était étions étiez �
 const have = new Set('ai as a avons avez ont avais avait avions aviez avaient aurai auras aura aurons aurez auront avoir'.split(' '));
 const prenominal = new Set('dernier dernière derniers dernières premier première premiers premières bon bonne bons bonnes nouveau nouvelle nouveaux nouvelles grand grande grands grandes petit petite petits petites'.split(' '));
 const modal = new Set('vouloir pouvoir devoir savoir aller falloir souhaiter aimer préférer espérer essayer venir'.split(' '));
-const adverb = new Set('bien déjà encore maintenant ici là aussi souvent toujours actuellement parfois vraiment très trop tout beaucoup récemment'.split(' '));
-const endings = new Set('avoir être faire dire voir savoir pouvoir vouloir devoir aller partir'.split(' '));
 const get = (table,word) => table && Object.hasOwn(table,word) ? table[word] : undefined;
 function opposite(a,b,x,y) {
     return a.includes(x) && !a.includes(y) && b.includes(y) && !b.includes(x);
@@ -15,7 +13,7 @@ const conflict = (a,b) => opposite(a,b,'m','f') || opposite(a,b,'f','m') ||
     opposite(a,b,'s','p') || opposite(a,b,'p','s');
 
 export function analyse(data, ctx, elision) {
-    const {forms,topics,verbs,present} = data;
+    const {forms,topics,present} = data;
     const form = word => get(forms,word) ?? '';
     const last = ctx.at(-1)?.replace(/^(?:[jlnstmd]|qu)'/u,'');
     const prev = ctx.at(-2);
@@ -70,31 +68,9 @@ export function analyse(data, ctx, elision) {
         return value;
     }
 
-    // Limit agreement checks to short constructions with an explicit subject.
-    function agreement(word) {
-        const f = form(word);
-        if (auxiliary && f.includes('I') && !endings.has(word) && word.endsWith('er') &&
-            (ctx.at(-1)==="j'ai" || people.has(prev) || prevTags.includes('N'))) {
-            const past = get(verbs,word)?.[6];
-            if (past) return past;
-        }
-        const person = subject || (plural && ctx.length===2 ? 6 : 0);
-        if (person && f.includes('I') && /er$/u.test(word) && !f.includes('N') && !plural &&
-            (ctx.length===1 || ['que','et','car','mais'].includes(prev))) {
-            const conjugated=get(verbs,word)?.[person-1];
-            if (conjugated && (conjugated.endsWith('ez') || word.slice(0,-1)===conjugated)) return conjugated;
-        }
-        if (!person || !f.includes('V') || f.includes(String(person)) || adverb.has(word)) return null;
-        if (plural && f.includes('A')) return null;
-        if ((last==='nous' || last==='vous') && prev && !['et','mais','que','car'].includes(prev)) return null;
-        const lemma = get(present,word);
-        const conjugation = get(verbs,lemma);
-        if (!conjugation || !conjugation.includes(word)) return null;
-        return conjugation[person-1] || null;
-    }
     // Upper bound for score(), including domain bonuses. Stop an ordered scan without dropping
     // competitive candidates.
     const maximum = article ? 2.6 : subject ? 3 : infinitive ? 4.2 :
         afterVerb ? 4.7 : descriptive ? 3.5 : 0;
-    return {score,agreement,form,ceiling:maximum+(domains ? 1.8 : 0)};
+    return {score,form,ceiling:maximum+(domains ? 1.8 : 0)};
 }
