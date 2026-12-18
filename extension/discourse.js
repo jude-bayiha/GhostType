@@ -2,7 +2,7 @@ import {compatible,plainForm} from './diacritics.js';
 
 // Recompute the wider context for each request. Never retain the previous sentence or reuse text
 // from another field.
-const privateText=/[\d@#/:=_\\]|\b(?:secret|token|pin|api key|password|passphrase|mot de passe)\b/iu;
+const privateText=/[\d@#/:=_\\]|\b(?:token|pin|api key|password|passphrase|mot de passe|credentials?|s[eé]cret|private key|confidentiel|confidential)\b/iu;
 const determiner={
     fr:/^(?:le|la|les|un|une|des|du|mon|ma|mes|ton|ta|tes|son|sa|ses|notre|nos|votre|vos|leur|leurs|ce|cette|ces|l')$/u,
     en:/^(?:a|an|the|my|your|his|her|our|their|this|that|these|those)$/u,
@@ -70,7 +70,7 @@ export function topicLinks(topic,table,lang,article,prefix,local,blocked) {
 // A conservative vocabulary hint from up to two preceding paragraphs.
 // Nothing from this scan is cached. Only dictionary nouns with an explicit
 // determiner and an already typed prefix are eligible for reuse.
-const technical=/[<>{}\x60]|(?:^|\s)\p{L}+\p{Lu}\p{Ll}+|\b(?:credentials?|s[eé]cret|private key|confidentiel|confidential)\b/u;
+const technical=/[<>{}\x60]|(?:^|\s)\p{L}+\p{Lu}\p{Ll}+/u;
 const paragraphBreak=/\r?\n(?:[ \t]*\r?\n)*/u;
 const plural=/^(?:les|des|mes|tes|ses|nos|vos|leurs|ces)$/u;
 const feminine=/^(?:la|ma|ta|sa|cette|une)$/u;

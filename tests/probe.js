@@ -209,6 +209,18 @@ export async function probe(instance) {
         if (!instance.im.getSurroundingText()[0].endsWith('Les fenêtres sont ouvertes'))
             throw Error('Incorrect adjective after Right');
         console.log('GT_FRENCH_OK');
+        // Gtk.Entry is a single-line widget. Feed a multiline field snapshot to
+        // the real shell settings and worker, without creating learning events.
+        const paragraph='Le clavier est cassé.\n'+'On reprend les documents. '.repeat(8)+'\nJe vais changer mon cla';
+        for (const enabled of [true,false]) {
+            instance.cfg.set_boolean('paragraph-context',enabled);
+            await wait(100);
+            const state=instance._snapshot([paragraph,paragraph.length,paragraph.length]);
+            const value=await new Promise(resolve=>instance.engine.predict(state.passage??state.before,resolve));
+            if (state.before.length!==160 || (value?.insert==='vier')!==enabled)
+                throw Error('Unexpected paragraph context');
+        }
+        console.log('GT_CONTEXT_OK');
         await typeEnd('. Le problème act','u');
         if (instance.ghost!=='el') throw Error('Missing standard preview');
         verify('normal',30);

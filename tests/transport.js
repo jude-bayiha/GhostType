@@ -17,6 +17,11 @@ try {
     await client.loading;
     check(client.ready);
     const predict=(text,scope)=>new Promise(resolve=>client.predict(text,resolve,scope));
+    const message='Le clavier est cassé.\n'+'Prenons le temps de réfléchir. '.repeat(7)+'\nJe vais changer mon cla';
+    for (const paragraphs of [false,true,false]) {
+        client.configure({lang:'fr',learn:false,phrases:[],paragraphs});
+        check(((await predict(message))?.insert==='vier')===paragraphs);
+    }
     const phrases=Array(5000).fill('autre expression très longue');
     phrases.push('une expression très précise');
     client.configure({lang:'fr',learn:false,phrases});
