@@ -1,5 +1,7 @@
 # GhostType
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+
 **Offline autocomplete for GNOME Shell.** GhostType shows the rest of a word or phrase in gray at your cursor. Press <kbd>Tab</kbd> to accept it, press <kbd>Esc</kbd> to dismiss it, or keep typing.
 
 [Download](https://github.com/jude-bayiha/GhostType/releases/latest) · [User guide](docs/usage.md) · [Benchmarks](docs/7.0.md) · [Contribute](CONTRIBUTING.md) · [Report a bug](https://github.com/jude-bayiha/GhostType/issues/new/choose)
