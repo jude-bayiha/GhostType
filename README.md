@@ -1,5 +1,7 @@
 # GhostType
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
+
 **Offline autocomplete for GNOME Shell.** GhostType shows the rest of a word or phrase in gray at your cursor. Press <kbd>Tab</kbd> to accept it, press <kbd>Esc</kbd> to dismiss it, or keep typing.
 
 [Download](https://github.com/jude-bayiha/GhostType/releases/latest) · [User guide](docs/usage.md) · [Benchmarks](docs/7.0.md) · [Contribute](CONTRIBUTING.md) · [Report a bug](https://github.com/jude-bayiha/GhostType/issues/new/choose)
@@ -93,7 +95,9 @@ With Accent Hold in same-key mode, you can [confirm a highlighted variant with a
 
 ## Licenses
 
-[Jude Bayiha](https://github.com/jude-bayiha) distributes the original GhostType code under the [MIT License](LICENSE). Language resources retain their own licenses.
+[Jude Bayiha](https://github.com/jude-bayiha) licenses the original GhostType code and documentation under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). This source-available license excludes Anthropic, PBC and the other parties defined in Section 2. Redistributions and derivative works must preserve that exclusion.
+
+The following language resources and models retain their own licenses.
 
 | Resource | License and attribution |
 | --- | --- |
